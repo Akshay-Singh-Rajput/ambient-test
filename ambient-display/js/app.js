@@ -94,6 +94,17 @@
     }, false);
   }
 
+  /* Picks up edits to config.json without anyone touching the screen. */
+  function scheduleConfigReload() {
+    var config = AmbientDisplay.configLoader.getConfig();
+    var delay = config ? config.settings.configReloadMs : 300000;
+
+    window.setTimeout(function () {
+      AmbientDisplay.configLoader.reload(bootstrapWithConfig);
+      scheduleConfigReload();
+    }, delay);
+  }
+
   function bootstrap() {
     if (isPreviewMode()) {
       bindPreviewChannel();
@@ -106,9 +117,10 @@
         if (root) {
           root.innerHTML = '<div class="ambient-error">Failed to load configuration.</div>';
         }
-        return;
+      } else {
+        bootstrapWithConfig(config);
       }
-      bootstrapWithConfig(config);
+      scheduleConfigReload();
     });
   }
 

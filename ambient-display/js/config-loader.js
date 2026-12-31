@@ -8,6 +8,7 @@ var AmbientDisplay = AmbientDisplay || {};
 AmbientDisplay.configLoader = (function () {
   var CONFIG_PATH = 'config/config.json';
   var cached = null;
+  var lastText = null;
 
   function isArray(value) {
     return Object.prototype.toString.call(value) === '[object Array]';
@@ -102,6 +103,9 @@ AmbientDisplay.configLoader = (function () {
           : 60000,
         nightClockRefreshMs: config.settings && config.settings.nightClockRefreshMs
           ? config.settings.nightClockRefreshMs
+          : 300000,
+        configReloadMs: config.settings && config.settings.configReloadMs
+          ? config.settings.configReloadMs
           : 300000
       },
       theme: {
@@ -230,35 +234,80 @@ AmbientDisplay.configLoader = (function () {
     };
   }
 
-  function load(callback) {
-    if (cached) {
-      callback(null, cached);
-      return;
-    }
-
+  function request(url, callback) {
     var xhr = new XMLHttpRequest();
-    xhr.open('GET', CONFIG_PATH, true);
+    xhr.open('GET', url, true);
     xhr.onreadystatechange = function () {
       if (xhr.readyState !== 4) {
         return;
       }
 
       if (xhr.status >= 200 && xhr.status < 300) {
-        try {
-          cached = normalizeConfig(JSON.parse(xhr.responseText));
-          callback(null, cached);
-        } catch (e) {
-          callback(e, null);
-        }
+        callback(null, xhr.responseText);
         return;
       }
 
       callback(new Error('Unable to load config (HTTP ' + xhr.status + ')'), null);
     };
-    xhr.onerror = function () {
-      callback(new Error('Network error while loading config'), null);
-    };
     xhr.send(null);
+  }
+
+  function parseConfig(text) {
+    var raw = JSON.parse(text);
+
+    if (!raw || typeof raw !== 'object' || isArray(raw)) {
+      throw new Error('Config must be a JSON object');
+    }
+
+    return normalizeConfig(raw);
+  }
+
+  function load(callback) {
+    if (cached) {
+      callback(null, cached);
+      return;
+    }
+
+    request(CONFIG_PATH, function (error, text) {
+      if (error) {
+        callback(error, null);
+        return;
+      }
+
+      try {
+        cached = parseConfig(text);
+        lastText = text;
+      } catch (e) {
+        callback(e, null);
+        return;
+      }
+
+      callback(null, cached);
+    });
+  }
+
+  /*
+   * Re-read the file, skipping the in-memory and browser caches. The callback
+   * runs only for a changed, readable config; otherwise the current one stays.
+   */
+  function reload(callback) {
+    request(CONFIG_PATH + '?t=' + new Date().getTime(), function (error, text) {
+      var next;
+
+      if (error || text === lastText) {
+        return;
+      }
+
+      try {
+        next = parseConfig(text);
+      } catch (e) {
+        return;
+      }
+
+      cached = next;
+      lastText = text;
+      callback(next);
+    });
   }
 
   function setConfig(config) {
@@ -271,6 +320,7 @@ AmbientDisplay.configLoader = (function () {
 
   return {
     load: load,
+    reload: reload,
     setConfig: setConfig,
     getConfig: getConfig,
     normalizeConfig: normalizeConfig

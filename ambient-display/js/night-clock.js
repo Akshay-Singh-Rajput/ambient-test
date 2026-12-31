@@ -106,14 +106,8 @@ AmbientDisplay.nightClock = (function () {
     return items;
   }
 
-  function tomorrowPriority(item, now) {
-    var u = AmbientDisplay.providerUtils;
-    var days = u.daysUntil(item.date, now);
+  function kindPriority(item) {
     var type = item.type || 'reminder';
-
-    if (days !== 1) {
-      return 0;
-    }
 
     if (type === 'flight' || type === 'travel' || type === 'interview') {
       return 95;
@@ -132,6 +126,34 @@ AmbientDisplay.nightClock = (function () {
     }
 
     return 65;
+  }
+
+  function tomorrowPriority(item, now) {
+    if (AmbientDisplay.providerUtils.daysUntil(item.date, now) !== 1) {
+      return 0;
+    }
+    return kindPriority(item);
+  }
+
+  /*
+   * Is this item part of the next morning? Before the cutoff (after midnight)
+   * that morning is today, and "tomorrow" typed the evening before means it
+   * too. Items whose time has passed are dropped.
+   */
+  function isInComingMorning(item, now, cutoffTime) {
+    var dayPhase = AmbientDisplay.dayPhase;
+    var current = dayPhase.minutesNow(now);
+    var days = AmbientDisplay.providerUtils.daysUntil(item.date, now);
+
+    if (current >= dayPhase.parseTimeToMinutes(cutoffTime)) {
+      return days === 1;
+    }
+
+    if (days !== 0 && String(item.date).toLowerCase() !== 'tomorrow') {
+      return false;
+    }
+
+    return !item.time || dayPhase.parseTimeToMinutes(item.time) > current;
   }
 
   function isEventBeforeCutoff(timeValue, cutoffTime) {
@@ -153,13 +175,13 @@ AmbientDisplay.nightClock = (function () {
     return aMinutes - bMinutes;
   }
 
-  function buildSchedulePayload(item, now) {
+  function buildSchedulePayload(item, dayLabel) {
     var type = item.type || 'reminder';
 
     return {
       kind: type,
       title: item.title,
-      subtitle: item.time ? 'Tomorrow \u00B7 ' + item.time : 'Tomorrow',
+      subtitle: item.time ? dayLabel + ' \u00B7 ' + item.time : dayLabel,
       time: item.time || null,
       emphasis: type === 'deadline' ? 'warning' : 'normal'
     };
@@ -191,7 +213,7 @@ AmbientDisplay.nightClock = (function () {
       regionPreference: 'corner',
       canBeHero: false,
       canRotate: false,
-      payload: buildSchedulePayload(best, now)
+      payload: buildSchedulePayload(best, 'Tomorrow')
     };
   }
 
@@ -202,7 +224,10 @@ AmbientDisplay.nightClock = (function () {
     var priority;
 
     for (i = 0; i < items.length; i++) {
-      priority = tomorrowPriority(items[i], now);
+      if (!isInComingMorning(items[i], now, cutoffTime)) {
+        continue;
+      }
+      priority = kindPriority(items[i]);
       if (priority < threshold) {
         continue;
       }
@@ -216,7 +241,10 @@ AmbientDisplay.nightClock = (function () {
         regionPreference: 'corner',
         canBeHero: false,
         canRotate: false,
-        payload: buildSchedulePayload(items[i], now)
+        payload: buildSchedulePayload(
+          items[i],
+          AmbientDisplay.providerUtils.isSameDay(items[i].date, now) ? 'Today' : 'Tomorrow'
+        )
       });
     }
 

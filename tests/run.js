@@ -1,0 +1,128 @@
+// Display logic tests. Run from the repo root: node tests/run.js
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+
+const DISPLAY = path.join(__dirname, '..', 'ambient-display');
+
+// Load the real scripts, in index.html order, skipping the ones that need a DOM.
+function load(globals) {
+  const context = Object.assign({ window: { location: { search: '' } } }, globals);
+  vm.createContext(context);
+  const html = fs.readFileSync(path.join(DISPLAY, 'index.html'), 'utf8');
+  for (const [, src] of html.matchAll(/<script src="([^"]+)"/g)) {
+    if (/shell|renderer|refresh|app\.js|theme/.test(src)) continue;
+    vm.runInContext(fs.readFileSync(path.join(DISPLAY, src), 'utf8'), context, { filename: src });
+  }
+  return context.AmbientDisplay;
+}
+
+function screenAt(config, now) {
+  const app = load();
+  app.configLoader.setConfig(config);
+  app.providerRegistry.initializeAll(app.configLoader.getConfig());
+  return app.presentationEngine.buildScreen(now);
+}
+
+function reminders(items, hour, minute, extra) {
+  const config = Object.assign({ agenda: { items } }, extra);
+  const screen = screenAt(config, new Date(2027, 0, 1, hour, minute));
+  return Array.from(screen.bedsideReminders, (r) => r.payload.title);
+}
+
+const flight = (date, time, title = 'Flight') => ({ type: 'flight', title, date, time });
+const tests = {};
+const test = (name, fn) => { tests[name] = fn; };
+
+test('a flight dated today shows after midnight', () => {
+  assert.deepStrictEqual(reminders([flight('2027-01-01', '05:30')], 0, 30), ['Flight']);
+});
+
+test('it is gone once its time has passed', () => {
+  assert.deepStrictEqual(reminders([flight('2027-01-01', '05:30')], 5, 29), ['Flight']);
+  assert.deepStrictEqual(reminders([flight('2027-01-01', '05:30')], 5, 30), []);
+});
+
+test('"tomorrow" means the coming morning after midnight', () => {
+  assert.deepStrictEqual(reminders([flight('tomorrow', '05:30')], 0, 30), ['Flight']);
+  assert.deepStrictEqual(reminders([flight('tomorrow', '05:30')], 5, 45), []);
+});
+
+test('today calendar events before the cutoff are included', () => {
+  const calendar = { events: [{ title: 'Workout', date: 'today', time: '07:00' }] };
+  assert.deepStrictEqual(reminders([], 1, 0, { calendar }), ['Workout']);
+});
+
+test('later, past-dated and next-day items are left out', () => {
+  const items = [
+    flight('2027-01-01', '10:00', 'After cutoff'),
+    flight('2026-12-31', '05:30', 'Yesterday'),
+    flight('2027-01-02', '05:30', 'Next day')
+  ];
+  assert.deepStrictEqual(reminders(items, 0, 30), []);
+});
+
+test('before midnight, bedside still looks at the next day', () => {
+  const intentPhases = {
+    prepare: { startTime: '21:00', endTime: '23:00' },
+    bedside: { startTime: '23:00', endTime: '06:00' }
+  };
+  const items = [flight('2027-01-02', '05:30')];
+  assert.deepStrictEqual(reminders(items, 23, 30, { intentPhases }), ['Flight']);
+});
+
+// A config loader whose requests are answered from `server`.
+function loaderFor(server) {
+  function FakeRequest() {
+    this.open = (method, url) => { server.url = url; };
+    this.send = () => {
+      this.readyState = 4;
+      this.status = server.status;
+      this.responseText = server.body;
+      this.onreadystatechange();
+    };
+  }
+  return load({ XMLHttpRequest: FakeRequest }).configLoader;
+}
+
+function reloadResult(loader) {
+  let result = null;
+  loader.reload((config) => { result = config; });
+  return result;
+}
+
+test('reload reports a config only when the file has changed', () => {
+  const server = { status: 200, body: '{"user":{"name":"A"}}' };
+  const loader = loaderFor(server);
+  loader.load(() => {});
+  assert.strictEqual(reloadResult(loader), null);
+  server.body = '{"user":{"name":"B"}}';
+  assert.strictEqual(reloadResult(loader).user.name, 'B');
+  assert.strictEqual(reloadResult(loader), null);
+  assert.ok(/config\.json\?t=\d+$/.test(server.url), server.url);
+});
+
+test('reload keeps the current config when the request or file is bad', () => {
+  const server = { status: 200, body: '{"user":{"name":"A"}}' };
+  const loader = loaderFor(server);
+  loader.load(() => {});
+  for (const [status, body] of [[500, ''], [0, ''], [200, '{"user":'], [200, ''], [200, '[]'], [200, 'null']]) {
+    Object.assign(server, { status, body });
+    assert.strictEqual(reloadResult(loader), null, status + ' ' + body);
+    assert.strictEqual(loader.getConfig().user.name, 'A');
+  }
+});
+
+let failed = 0;
+for (const [name, fn] of Object.entries(tests)) {
+  try {
+    fn();
+    console.log('ok   ' + name);
+  } catch (error) {
+    failed += 1;
+    console.log('FAIL ' + name + '\n     ' + error.message.replace(/\n/g, '\n     '));
+  }
+}
+console.log(`\n${Object.keys(tests).length - failed} passed, ${failed} failed`);
+process.exit(failed ? 1 : 0);
