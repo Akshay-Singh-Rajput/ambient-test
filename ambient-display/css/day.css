@@ -177,3 +177,112 @@
 .ambient-day__line .ambient-day__label {
   margin-right: 6px;
 }
+
+/* --- Warm theme: blush, plum and rose. Night screens are not affected. --- */
+
+html.ambient-ipad-mini.ambient-theme-warm {
+  background: #f7e6ea;
+  color: #4a1e36;
+}
+
+.ambient-day--warm {
+  color: #4a1e36;
+}
+
+.ambient-day--warm .ambient-day__pair {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 14px;
+}
+
+.ambient-day__frame {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  width: 440px;
+  padding: 12px 12px 8px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 6px 18px rgba(74, 30, 54, 0.18);
+}
+
+.ambient-day__framed {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  background-size: cover;
+  background-position: center;
+}
+
+.ambient-day__framecaption {
+  padding-top: 8px;
+  font-size: 17px;
+  text-align: center;
+}
+
+.ambient-day__words {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-width: 0;
+  padding: 0 20px 0 40px;
+}
+
+.ambient-day__hand {
+  font-family: "Snell Roundhand", "Segoe Script", cursive;
+  font-size: 48px;
+  line-height: 1.35;
+}
+
+.ambient-day__hand--long {
+  font-size: 36px;
+}
+
+.ambient-day__signature {
+  margin-top: 16px;
+  font-size: 24px;
+  color: #c2456b;
+  text-align: right;
+}
+
+.ambient-day--warm .ambient-day__cards {
+  height: 160px;
+}
+
+.ambient-day--warm .ambient-day__card {
+  background-color: #fdf5f7;
+  border-top: 3px solid #b8893b;
+}
+
+.ambient-day--warm .ambient-day__label,
+.ambient-day--warm .ambient-day__when {
+  color: #c2456b;
+}
+
+.ambient-day--warm .ambient-day__time,
+.ambient-day--warm .ambient-day__row--later {
+  color: #7d5269;
+}
+
+.ambient-day--warm .ambient-day__headline {
+  font-size: 48px;
+}

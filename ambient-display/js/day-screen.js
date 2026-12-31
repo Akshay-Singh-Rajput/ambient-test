@@ -1,5 +1,5 @@
 /**
- * day-screen.js — Normal theme for morning, day and evening (ES5)
+ * day-screen.js — Normal and Warm themes for morning, day and evening (ES5)
  * What shows when: docs/SCREENS.md
  */
 
@@ -146,7 +146,13 @@ AmbientDisplay.dayScreen = (function () {
     return photos.length ? photos[Math.floor(now.getTime() / (minutes * 60000)) % photos.length] : null;
   }
 
+  function themeFor(config) {
+    var preview = AmbientDisplay.previewMode;
+    return (preview && preview.getThemeOverride()) || (config.theme && config.theme.name) || 'normal';
+  }
+
   function build(config, now) {
+    var theme = themeFor(config);
     var slot = slotFor(now);
     var plan = itemsOn(config, now, 0);
     var notes = pinnedNotes(config);
@@ -171,6 +177,9 @@ AmbientDisplay.dayScreen = (function () {
       lead = { kind: 'note', text: urgentText };
     } else if (important) {
       lead = { kind: 'event', item: important };
+    } else if (theme === 'warm' && note) {
+      /* Warm keeps the note in the centre all day. */
+      lead = { kind: 'note', text: note };
     } else if (plan.length && slot === 'day') {
       lead = { kind: 'event', item: nextItem(plan, now) };
     } else if (photo && (!plan.length || slot === 'evening')) {
@@ -201,6 +210,8 @@ AmbientDisplay.dayScreen = (function () {
     }
 
     return {
+      theme: theme,
+      from: (config.user && config.user.from) || '',
       slot: slot,
       lead: lead,
       rest: rest.slice(0, 3),
@@ -280,7 +291,44 @@ AmbientDisplay.dayScreen = (function () {
       '</div>';
   }
 
+  /* Warm: a framed photo beside the handwritten note, details underneath. */
+  function warmHtml(model, hourFormat) {
+    var lead = model.lead;
+    var size = lead.text && lead.text.length > 70 ? ' ambient-day__hand--long' : '';
+    var html = '<div class="ambient-day__pair">';
+    var time;
+
+    if (model.photo) {
+      html += '<div class="ambient-day__frame">' + photoHtml(model.photo, 'ambient-day__framed') +
+        (model.photo.caption ? '<p class="ambient-day__framecaption">' + escapeHtml(model.photo.caption) + '</p>' : '') +
+        '</div>';
+    }
+
+    html += '<div class="ambient-day__words">';
+    if (lead.kind === 'event') {
+      time = formatTime(lead.item.time, hourFormat);
+      html += '<p class="ambient-day__when">' + (time ? 'Today at ' + time : 'Today') + '</p>';
+      html += '<p class="ambient-day__headline">' + escapeHtml(lead.item.title) + '</p>';
+    } else if (lead.text) {
+      html += '<p class="ambient-day__hand' + size + '">' + escapeHtml(lead.text) + '</p>';
+      if (model.from) {
+        html += '<p class="ambient-day__signature">&mdash; ' + escapeHtml(model.from) + '</p>';
+      }
+    }
+    html += '</div></div><div class="ambient-day__cards">' + planHtml(model, hourFormat);
+
+    if (model.weather) {
+      html += weatherHtml(model.weather);
+    }
+
+    return html + '</div>';
+  }
+
   function mainHtml(model, hourFormat) {
+    if (model.theme === 'warm') {
+      return warmHtml(model, hourFormat);
+    }
+
     var html = leadHtml(model, hourFormat) + '<div class="ambient-day__cards">' + planHtml(model, hourFormat);
 
     if (model.weather) {
@@ -347,6 +395,8 @@ AmbientDisplay.dayScreen = (function () {
     var html = mainHtml(model, config.shell && config.shell.hourFormat);
 
     el.style.display = '';
+    el.className = 'ambient-day ambient-day--' + model.theme;
+    setPageTheme(model.theme);
     if (html !== lastHtml) {
       mainEl.innerHTML = html;
       lastHtml = html;
@@ -354,13 +404,22 @@ AmbientDisplay.dayScreen = (function () {
     setLines(model.lines, (config.settings && config.settings.ambientRotationMs) || 45000);
   }
 
+  /* The background and header colours live on <html>. */
+  function setPageTheme(theme) {
+    var html = document.documentElement;
+    html.className = html.className.replace(/\s*ambient-theme-warm/g, '') +
+      (theme === 'warm' ? ' ambient-theme-warm' : '');
+  }
+
   function hide() {
     if (el) {
+      setPageTheme(null);
       el.style.display = 'none';
     }
   }
 
   function destroy() {
+    hide();
     stopRotation();
     if (el && el.parentNode) {
       el.parentNode.removeChild(el);

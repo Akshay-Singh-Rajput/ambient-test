@@ -1,7 +1,8 @@
 {
   "version": "3.2.0",
   "user": {
-    "name": "Subi"
+    "name": "Subi",
+    "from": "Akshay"
   },
   "shell": {
     "hourFormat": "12",
@@ -15,7 +16,8 @@
     "nightClockRefreshMs": 300000
   },
   "theme": {
-    "autoPhase": true
+    "autoPhase": true,
+    "name": "normal"
   },
   "display": {
     "target": "ipad-mini-a1455",

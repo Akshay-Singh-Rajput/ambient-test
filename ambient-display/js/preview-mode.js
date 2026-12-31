@@ -19,12 +19,19 @@ AmbientDisplay.previewMode = (function () {
     return INTENT_OVERRIDES[value] ? value : null;
   }
 
+  /* ?theme=warm tries a theme on one device without editing the config. */
+  function getThemeOverride() {
+    var match = (window.location.search || '').match(/[?&]theme=(normal|warm)/);
+    return match ? match[1] : null;
+  }
+
   function isAdminPreview() {
     return readPreviewParam() === '1';
   }
 
   return {
     getIntentOverride: getIntentOverride,
+    getThemeOverride: getThemeOverride,
     isAdminPreview: isAdminPreview
   };
 })();

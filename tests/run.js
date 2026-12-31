@@ -137,7 +137,7 @@ function rendererWithClock() {
     return node;
   }
   const app = load({
-    document: { createElement: element, querySelector: () => null },
+    document: { createElement: element, querySelector: () => null, documentElement: { className: '' } },
     window: {
       location: { search: '' },
       setInterval(fn, ms) { timers.set(nextId, { fn, ms, due: now + ms }); return nextId++; },
@@ -304,6 +304,26 @@ test('the header shows weekday and date on iOS 9, which ignores date options', (
   const text = (name) => made.find((n) => n.className === 'ambient-shell__' + name).textContent;
   assert.strictEqual(text('weekday'), 'Friday');
   assert.strictEqual(text('date'), '1 January 2027');
+});
+
+test('the Warm theme keeps the note in the centre during the day', () => {
+  const warm = Object.assign({ theme: { name: 'warm' }, user: { from: 'A' } }, busy);
+  const model = day(warm, 12);
+  assert.strictEqual(model.lead.kind, 'note');
+  assert.strictEqual(model.from, 'A');
+  assert.deepStrictEqual(Array.from(model.rest, (i) => i.title), ['Lunch', 'Bank']);
+});
+
+test('an important item still takes the centre in the Warm theme', () => {
+  const warm = Object.assign({}, busy, {
+    theme: { name: 'warm' },
+    agenda: { items: [{ type: 'flight', title: 'Flight', date: 'today', time: '15:00' }] }
+  });
+  assert.strictEqual(day(warm, 9).lead.item.title, 'Flight');
+});
+
+test('an unknown theme falls back to normal', () => {
+  assert.strictEqual(day(Object.assign({ theme: { name: 'neon' } }, busy), 9).theme, 'normal');
 });
 
 let failed = 0;

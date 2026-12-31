@@ -84,7 +84,8 @@ AmbientDisplay.configLoader = (function () {
     return {
       version: config.version || '3.1.0',
       user: {
-        name: config.user && config.user.name ? String(config.user.name) : 'Guest'
+        name: config.user && config.user.name ? String(config.user.name) : 'Guest',
+        from: config.user && config.user.from ? String(config.user.from) : ''
       },
       shell: {
         hourFormat: config.shell && config.shell.hourFormat === '24' ? '24' : '12',
@@ -109,7 +110,8 @@ AmbientDisplay.configLoader = (function () {
           : 300000
       },
       theme: {
-        autoPhase: config.theme ? config.theme.autoPhase !== false : true
+        autoPhase: config.theme ? config.theme.autoPhase !== false : true,
+        name: config.theme && config.theme.name === 'warm' ? 'warm' : 'normal'
       },
       display: {
         target: config.display && config.display.target
