@@ -9,6 +9,7 @@ AmbientDisplay.configLoader = (function () {
   var CONFIG_PATH = 'config/config.json';
   var cached = null;
   var lastText = null;
+  var STORE_KEY = 'ambient-config';
 
   function isArray(value) {
     return Object.prototype.toString.call(value) === '[object Array]';
@@ -264,27 +265,66 @@ AmbientDisplay.configLoader = (function () {
     return normalizeConfig(raw);
   }
 
+  function freshUrl() {
+    return CONFIG_PATH + '?t=' + new Date().getTime();
+  }
+
+  /* The last good file is kept on the device for when there is no network. */
+  function accept(text) {
+    cached = parseConfig(text);
+    lastText = text;
+    try {
+      window.localStorage.setItem(STORE_KEY, text);
+    } catch (e) {
+      /* Storage is unavailable, for example in private browsing. */
+    }
+  }
+
+  function tryAccept(text) {
+    try {
+      accept(text);
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function storedText() {
+    try {
+      return window.localStorage.getItem(STORE_KEY);
+    } catch (e) {
+      return null;
+    }
+  }
+
+  /* Network first, then the last good copy, then the one saved with the page. */
   function load(callback) {
     if (cached) {
       callback(null, cached);
       return;
     }
 
-    request(CONFIG_PATH, function (error, text) {
-      if (error) {
-        callback(error, null);
+    request(freshUrl(), function (error, text) {
+      var stored;
+
+      if (!error && tryAccept(text)) {
+        callback(null, cached);
         return;
       }
 
-      try {
-        cached = parseConfig(text);
-        lastText = text;
-      } catch (e) {
-        callback(e, null);
+      stored = storedText();
+      if (stored && tryAccept(stored)) {
+        callback(null, cached);
         return;
       }
 
-      callback(null, cached);
+      request(CONFIG_PATH, function (fallbackError, fallbackText) {
+        if (!fallbackError && tryAccept(fallbackText)) {
+          callback(null, cached);
+          return;
+        }
+        callback(fallbackError || new Error('Config is not readable'), null);
+      });
     });
   }
 
@@ -293,22 +333,10 @@ AmbientDisplay.configLoader = (function () {
    * runs only for a changed, readable config; otherwise the current one stays.
    */
   function reload(callback) {
-    request(CONFIG_PATH + '?t=' + new Date().getTime(), function (error, text) {
-      var next;
-
-      if (error || text === lastText) {
-        return;
+    request(freshUrl(), function (error, text) {
+      if (!error && text !== lastText && tryAccept(text)) {
+        callback(cached);
       }
-
-      try {
-        next = parseConfig(text);
-      } catch (e) {
-        return;
-      }
-
-      cached = next;
-      lastText = text;
-      callback(next);
     });
   }
 

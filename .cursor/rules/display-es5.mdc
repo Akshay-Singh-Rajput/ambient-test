@@ -27,4 +27,5 @@ Target is old Safari on an iPad mini A1455. Code that works in desktop Chrome ca
 
 ## Before finishing
 - Is the file actually loaded by `ambient-display/index.html`? Several files are dead code (see `AGENTS.md`).
-- New file: add it to `index.html` and `cache-manifest.json`.
+- New file: add it to `index.html`.
+- Run `node tools/stamp-offline.js`, then `node tests/run.js`.

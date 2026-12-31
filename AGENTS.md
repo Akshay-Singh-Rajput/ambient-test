@@ -58,10 +58,10 @@ Only files referenced by `ambient-display/index.html` run. These are **dead code
 
 1. Display code is **ES5**: `var`, `function`, no arrows, `let`/`const`, template strings, `fetch`, or modules.
 2. A new config key must be added to `normalizeConfig()` in `js/config-loader.js`, or it silently disappears.
-3. A new script or stylesheet goes in both `index.html` (order matters) and `cache-manifest.json`.
+3. A new script or stylesheet goes in `index.html` (order matters). After changing any display file or photo, run `node tools/stamp-offline.js`, or the iPad will not get the update.
 4. Escape config text with `escapeHtml()` before putting it in `innerHTML`.
 5. Check changes at 1024 x 768, in day, `prepare` and `bedside` layouts.
-6. Offline support is **not** working today (no service worker is registered). Do not assume it.
+6. Offline support is AppCache (`offline.appcache`), for iOS 9. Modern browsers ignore it, so test it on the iPad.
 
 ## Commit style
 

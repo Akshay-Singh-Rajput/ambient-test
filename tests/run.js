@@ -390,6 +390,44 @@ test('ticks survive a page reload', () => {
   assert.ok(load({ window }).dayScreen.tickedOn(errand, today));
 });
 
+// A page load with a given network answer and on-device storage.
+function startWith(server, stored) {
+  function FakeRequest() {
+    this.open = (method, url) => { this.url = url; };
+    this.send = () => {
+      const fresh = this.url.indexOf('?t=') !== -1;
+      const body = fresh ? server.online : server.saved;
+      this.readyState = 4;
+      this.status = body ? 200 : 0;
+      this.responseText = body;
+      this.onreadystatechange();
+    };
+  }
+  const window = { location: { search: '' }, localStorage: {
+    getItem: (k) => stored[k] || null, setItem: (k, v) => { stored[k] = v; } } };
+  let name = null;
+  load({ window, XMLHttpRequest: FakeRequest }).configLoader.load((e, config) => { name = config && config.user.name; });
+  return name;
+}
+
+const named = (name) => JSON.stringify({ user: { name } });
+
+test('without a network, the last config seen is used', () => {
+  const stored = {};
+  assert.strictEqual(startWith({ online: named('Latest'), saved: named('Old') }, stored), 'Latest');
+  assert.strictEqual(startWith({ online: null, saved: named('Old') }, stored), 'Latest');
+});
+
+test('the copy saved with the page is the last resort', () => {
+  assert.strictEqual(startWith({ online: null, saved: named('Old') }, {}), 'Old');
+  assert.strictEqual(startWith({ online: '{broken', saved: named('Old') }, {}), 'Old');
+});
+
+test('the offline file list is up to date (node tools/stamp-offline.js)', () => {
+  const offline = require('../tools/stamp-offline.js');
+  assert.strictEqual(fs.readFileSync(offline.file, 'utf8').replace(/\r\n/g, '\n'), offline.build());
+});
+
 let failed = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try {

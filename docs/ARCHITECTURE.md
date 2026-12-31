@@ -102,4 +102,8 @@ Night priorities come from `tomorrowPriority()` in `night-clock.js` (flight/trav
 
 ## Offline
 
-`service-worker.js` and `cache-manifest.json` exist, but nothing registers the worker, and `sw-register.js` (which unregisters workers) is not loaded either. The page needs its server to load or reload.
+The iPad runs iOS 9, so this uses AppCache: `offline.appcache` lists the files to keep and is written by `node tools/stamp-offline.js`. `js/offline.js` checks for a new version every 10 minutes and reloads when one is ready. The last good config is also kept in `localStorage` and used when the network is unavailable.
+
+GitHub Pages lets files be cached for 10 minutes, so two pushes close together can leave mixed versions on the device until the next one.
+
+`service-worker.js`, `sw-register.js` and `cache-manifest.json` are unused.

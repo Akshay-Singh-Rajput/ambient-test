@@ -58,7 +58,7 @@ Purpose: [PURPOSE.md](PURPOSE.md). Background: [ARCHITECTURE.md](ARCHITECTURE.md
 - [x] **U2 Warm (romantic) theme** (preview with `?theme=warm`)
 - [ ] **U3 Celebrate theme** (built; preview with `?preview=celebrate`; waiting for review)
 - [ ] **U4 Taps:** next photo, open a note, tick off a reminder (built; try with `?preview=taps`; waiting for review)
-- [ ] **U5 Offline** (same as 1.4)
+- [ ] **U5 Offline** (same as 1.4; built, needs the Wi-Fi off test on the iPad)
 
 What each screen shows: [SCREENS.md](SCREENS.md).
 
