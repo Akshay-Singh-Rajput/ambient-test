@@ -1,0 +1,33 @@
+---
+description: How to add or change providers, display modes, night layouts and config keys
+globs: ambient-display/providers/**,ambient-display/config/**,ambient-display/js/config-loader.js,ambient-display/js/display-modes.js,ambient-display/js/presentation-*.js,ambient-display/js/night-clock.js,ambient-display/js/day-phase.js,ambient-display/js/display-renderer.js,ambient-display/js/shell.js
+alwaysApply: false
+---
+
+# Changing display behaviour
+
+Full explanation: `docs/ARCHITECTURE.md`.
+
+## Add a content type
+1. Create `providers/<name>-provider.js` using `AmbientDisplay.createProvider({ id, refreshMs, build })` and register it.
+2. `build(config, now)` returns `providerUtils.makeContent({...})` or `providerUtils.emptyContent(id, refreshMs)`.
+3. Add a render function and a `case` in `renderItem()` in `display-renderer.js`.
+4. Add the config section to `normalizeConfig()` in `config-loader.js`.
+5. Add the script to `index.html` (after `provider-registry.js`) and to `cache-manifest.json`.
+6. Night modes collect only `agenda`, `calendar`, `personalMessage` (`CRITICAL_IDS` in `presentation-engine.js`).
+
+## Add or change a display mode
+- Selection order and flags: `display-modes.js` (first match wins).
+- Which items go where: `presentation-rules.js`.
+- Styling: `.ambient-display-<mode>` in `display-modes.css` or `night-clock.css`.
+
+## Night layouts (`prepare`, `bedside`)
+- They hide the main stage. Content appears in the header (`shell.js`) and the corner (`renderCorner` in `display-renderer.js`).
+- Settings come from `intentPhases`, with `nightClock` as the legacy fallback. Change `intentPhases`.
+- Time windows are computed in both `day-phase.js` and `night-clock.js`; keep them consistent.
+
+## Priorities
+An item with `canBeHero` and priority >= `displayModes.focusPriorityThreshold` (80) switches the daytime screen to `focus`. Check this whenever you change a priority number.
+
+## Dates in config
+`"today"`, `"tomorrow"` or `"YYYY-MM-DD"`. The words are re-evaluated every day, so they never expire.

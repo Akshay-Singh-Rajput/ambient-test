@@ -1,0 +1,14 @@
+---
+description: Rules for the admin app, which is out of step with the display
+globs: ambient-admin/**
+alwaysApply: false
+---
+
+# Admin app
+
+- ES modules and modern browser APIs are fine here (IndexedDB, File System Access). No build step.
+- It is **out of date**: it edits `scheduler.scenes[].widgets`, `theme.name` and `layout.type`. The display reads none of these.
+- Do not extend the scene editor without first deciding, with the user, to move the admin to the current config format (see `docs/ARCHITECTURE.md`).
+- Do not run "Publish", "Write to display folder" or `scripts/publish.js` against the real `ambient-display/`.
+- A migration needs: `config-model.js`, `scene-editor.js`, `validator.js`, both asset lists (`js/publish.js`, `scripts/publish.js`) and `index.html`.
+- The live preview sends `{ type: 'ambient:preview-config', config }` to the display iframe. The display ignores `forceScene`.

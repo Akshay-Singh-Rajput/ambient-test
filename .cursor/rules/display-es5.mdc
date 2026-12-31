@@ -1,0 +1,29 @@
+---
+description: Coding rules for the kiosk display (ES5, old iPad Safari)
+globs: ambient-display/**/*.js,ambient-display/**/*.css,ambient-display/**/*.html
+alwaysApply: false
+---
+
+# Display code rules
+
+Target is old Safari on an iPad mini A1455. Code that works in desktop Chrome can still fail there.
+
+## JavaScript
+- ES5 only: `var` and `function`. No arrows, `let`, `const`, classes, template strings, destructuring, spread, `for...of`, `Array.prototype.find` / `includes`, `Object.assign`.
+- No `fetch` or unguarded Promises; use `XMLHttpRequest` as `config-loader.js` does.
+- No ES modules, npm packages or build tools. Files load as plain `<script>` tags.
+- Each file is an IIFE that adds to the global `AmbientDisplay` namespace.
+- Guard newer APIs (`classList`, `createElementNS`) with a fallback, as existing files do.
+- Clear every timer and remove DOM nodes in `destroy()`. The page runs for days.
+- Escape config-derived text with `escapeHtml()` before using `innerHTML`.
+
+## CSS
+- Layout is fixed to 1024 x 768 landscape.
+- Keep `-webkit-` flexbox fallbacks (`-webkit-box`, `-webkit-box-flex`). Do not rely on CSS Grid or flex `gap`.
+- Loaded stylesheets, in order: `app.css`, `ipad-mini.css`, `display-modes.css`, `night-clock.css`.
+- State classes: `.ambient-display-<mode>` on `.ambient-app`; `.phase-morning|afternoon|evening|night` and `.ambient-night-bg-*` on `<html>`.
+- Keep animation light; `reduceAnimations` adds `.ambient-reduce-motion`.
+
+## Before finishing
+- Is the file actually loaded by `ambient-display/index.html`? Several files are dead code (see `AGENTS.md`).
+- New file: add it to `index.html` and `cache-manifest.json`.
