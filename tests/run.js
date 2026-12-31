@@ -285,6 +285,27 @@ test('tomorrow mentions the important item first', () => {
   assert.strictEqual(day(config, 18).tomorrow.title, 'Flight');
 });
 
+test('the header shows weekday and date on iOS 9, which ignores date options', () => {
+  const made = [];
+  const element = () => {
+    const node = { style: {}, textContent: '', appendChild() {}, setAttribute() {} };
+    made.push(node);
+    return node;
+  };
+  const app = load({
+    document: { createElement: element },
+    window: { location: { search: '' }, setInterval: () => 1, clearInterval() {} }
+  });
+  vm.runInContext("Date.prototype.toLocaleDateString = function () { return 'full date'; };", app.context);
+  vm.runInContext("Date = class extends Date { constructor() { super(2027, 0, 1, 9, 0); } };", app.context);
+  vm.runInContext(fs.readFileSync(path.join(DISPLAY, 'js', 'shell.js'), 'utf8'), app.context);
+  app.shell.mount(element(), app.configLoader.normalizeConfig({}));
+
+  const text = (name) => made.find((n) => n.className === 'ambient-shell__' + name).textContent;
+  assert.strictEqual(text('weekday'), 'Friday');
+  assert.strictEqual(text('date'), '1 January 2027');
+});
+
 let failed = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try {

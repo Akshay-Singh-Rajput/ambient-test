@@ -61,24 +61,17 @@ AmbientDisplay.shell = (function () {
     return html;
   }
 
+  /* Spelled out here: iOS 9 ignores toLocaleDateString options. */
+  var WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var MONTHS = ['January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'];
+
   function formatWeekday(date) {
-    try {
-      return date.toLocaleDateString(undefined, { weekday: 'long' });
-    } catch (e) {
-      return date.toDateString().split(' ')[0];
-    }
+    return WEEKDAYS[date.getDay()];
   }
 
   function formatFullDate(date) {
-    try {
-      return date.toLocaleDateString(undefined, {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric'
-      });
-    } catch (e) {
-      return date.toDateString();
-    }
+    return date.getDate() + ' ' + MONTHS[date.getMonth()] + ' ' + date.getFullYear();
   }
 
   function updateGreeting(now) {

@@ -10,6 +10,7 @@ Target is old Safari on an iPad mini A1455. Code that works in desktop Chrome ca
 
 ## JavaScript
 - ES5 only: `var` and `function`. No arrows, `let`, `const`, classes, template strings, destructuring, spread, `for...of`, `Array.prototype.find` / `includes`, `Object.assign`.
+- No `Intl` or `toLocale...String` options: iOS 9 ignores them. Spell out day and month names.
 - No `fetch` or unguarded Promises; use `XMLHttpRequest` as `config-loader.js` does.
 - No ES modules, npm packages or build tools. Files load as plain `<script>` tags.
 - Each file is an IIFE that adds to the global `AmbientDisplay` namespace.
