@@ -15,6 +15,7 @@ function load(globals) {
     if (/shell|renderer|refresh|app\.js|theme/.test(src)) continue;
     vm.runInContext(fs.readFileSync(path.join(DISPLAY, src), 'utf8'), context, { filename: src });
   }
+  context.AmbientDisplay.context = context;
   return context.AmbientDisplay;
 }
 
@@ -112,6 +113,82 @@ test('reload keeps the current config when the request or file is bad', () => {
     assert.strictEqual(reloadResult(loader), null, status + ' ' + body);
     assert.strictEqual(loader.getConfig().user.name, 'A');
   }
+});
+
+// The renderer with a simulated clock and just enough DOM for the ambient slot.
+function rendererWithClock() {
+  const timers = new Map();
+  let now = 0;
+  let nextId = 1;
+  const elements = [];
+  function element() {
+    let html = '';
+    const node = {
+      className: '',
+      style: {},
+      get innerHTML() { return html; },
+      set innerHTML(value) { html = value; },
+      get firstChild() { return { html }; },
+      appendChild(child) { if (child.html !== undefined) html = child.html; },
+      querySelector: () => null,
+      setAttribute() {}
+    };
+    elements.push(node);
+    return node;
+  }
+  const app = load({
+    document: { createElement: element, querySelector: () => null },
+    window: {
+      location: { search: '' },
+      setInterval(fn, ms) { timers.set(nextId, { fn, ms, due: now + ms }); return nextId++; },
+      clearInterval(id) { timers.delete(id); }
+    }
+  });
+  const file = path.join(DISPLAY, 'js', 'display-renderer.js');
+  vm.runInContext(fs.readFileSync(file, 'utf8'), app.context);
+  app.displayRenderer.mount(element(), {});
+
+  return {
+    renderer: app.displayRenderer,
+    shown: () => elements.find((e) => e.className.startsWith('ambient-ambient')).innerHTML,
+    advance(ms) {
+      for (const end = now + ms; now < end;) {
+        now += 1000;
+        for (const timer of Array.from(timers.values())) {
+          if (timer.due <= now) { timer.due += timer.ms; timer.fn(); }
+        }
+      }
+    }
+  };
+}
+
+const note = (text) => ({ id: 'notes', payload: { text } });
+const quote = { id: 'quote', payload: { text: 'Q', author: '' } };
+const message = { id: 'personalMessage', payload: { text: 'M' } };
+
+// Re-render every 60 s, as app.js does, and record what the slot shows.
+function watch(view, items, seconds) {
+  const seen = [];
+  for (let t = 0; t < seconds; t += 1) {
+    if (t % 60 === 0) view.renderer.render({ ambient: items.slice() });
+    seen.push(view.shown());
+    view.advance(1000);
+  }
+  return seen.join('');
+}
+
+test('every ambient item appears although the screen refreshes', () => {
+  const seen = watch(rendererWithClock(), [note('N'), message, quote], 200);
+  for (const kind of ['note', 'message', 'quote']) {
+    assert.ok(seen.includes('ambient-block--' + kind), kind + ' never shown');
+  }
+});
+
+test('a refresh updates the text of the item on screen', () => {
+  const view = rendererWithClock();
+  view.renderer.render({ ambient: [note('Old'), quote] });
+  view.renderer.render({ ambient: [note('New'), quote] });
+  assert.ok(view.shown().includes('New'));
 });
 
 let failed = 0;

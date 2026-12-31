@@ -13,6 +13,8 @@ AmbientDisplay.displayRenderer = (function () {
   var ambientItems = [];
   var ambientIndex = 0;
   var ambientTimer = null;
+  var ambientKey = '';
+  var ambientShownKey = '';
   var ambientInterval = 45000;
   var lastHeroKey = '';
   var lastContextKey = '';
@@ -396,10 +398,12 @@ AmbientDisplay.displayRenderer = (function () {
         ambientEl.innerHTML = '';
         ambientEl.className = 'ambient-ambient';
       }
+      ambientShownKey = '';
       return;
     }
 
     item = ambientItems[ambientIndex % ambientItems.length];
+    ambientShownKey = itemKey(item);
 
     if (item.id === 'photo') {
       if (!ambientEl.querySelector('.ambient-block--photo')) {
@@ -418,26 +422,26 @@ AmbientDisplay.displayRenderer = (function () {
     ambientEl.className = 'ambient-ambient ambient-ambient--filled';
   }
 
-  function startAmbientRotation(items, flags) {
-    var rotationMs = ambientInterval;
-    var filtered = [];
-    var i;
-
-    ambientItems = items || [];
-    ambientIndex = 0;
-
+  function clearAmbientTimer() {
     if (ambientTimer) {
       window.clearInterval(ambientTimer);
       ambientTimer = null;
     }
+    ambientKey = '';
+  }
 
-    if (flags && flags.pauseAmbientRotation) {
-      ambientItems = [];
-      renderAmbientSlot();
-      return;
-    }
+  function startAmbientRotation(items, flags) {
+    var rotationMs = ambientInterval;
+    var filtered = [];
+    var key;
+    var current;
+    var i;
 
-    if (flags && flags.hideAmbient) {
+    current = ambientItems.length ? ambientItems[ambientIndex % ambientItems.length].id : null;
+    ambientItems = items || [];
+
+    if (flags && (flags.pauseAmbientRotation || flags.hideAmbient)) {
+      clearAmbientTimer();
       ambientItems = [];
       renderAmbientSlot();
       return;
@@ -460,6 +464,25 @@ AmbientDisplay.displayRenderer = (function () {
       rotationMs = rotationMs * 2;
     }
 
+    key = String(rotationMs);
+    ambientIndex = 0;
+    for (i = 0; i < ambientItems.length; i++) {
+      key += '|' + ambientItems[i].id;
+      if (ambientItems[i].id === current) {
+        ambientIndex = i;
+      }
+    }
+
+    /* Same items as before: leave the timer running, only redraw new content. */
+    if (key === ambientKey) {
+      if (ambientItems.length && itemKey(ambientItems[ambientIndex]) !== ambientShownKey) {
+        renderAmbientSlot();
+      }
+      return;
+    }
+
+    clearAmbientTimer();
+    ambientKey = key;
     renderAmbientSlot();
 
     if (ambientItems.length > 1) {
@@ -525,10 +548,8 @@ AmbientDisplay.displayRenderer = (function () {
   }
 
   function destroy() {
-    if (ambientTimer) {
-      window.clearInterval(ambientTimer);
-      ambientTimer = null;
-    }
+    clearAmbientTimer();
+    ambientShownKey = '';
     if (stageEl && stageEl.parentNode) {
       stageEl.parentNode.removeChild(stageEl);
     }

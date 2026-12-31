@@ -14,7 +14,7 @@ Found while documenting the code (2026-12-31). Fixed items are removed. "Probed"
 
 | Issue | Where | Evidence |
 |---|---|---|
-| Ambient rotation restarts on every 60 s refresh while it rotates every 45 s, so only the first two items are ever shown. | `startAmbientRotation` in `js/display-renderer.js` | read |
+| When one photo replaces another, the caption and album keep the old text. | `crossfadePhoto` in `js/display-renderer.js` | read |
 | Publish asset lists are stale: the admin UI list omits current files such as providers; the Node script lists `widgets/` files that do not exist. | `ambient-admin/js/publish.js`, `scripts/publish.js` | read |
 | Night renders run every 5 minutes, so switching layout can lag by up to that long. | `js/app.js` | read |
 

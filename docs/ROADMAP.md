@@ -8,7 +8,7 @@ Background: [ARCHITECTURE.md](ARCHITECTURE.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.m
 | Phase | Done | Status |
 |---|---|---|
 | 0. Understand and document | 4 / 4 | Done |
-| 1. Reliability | 2 / 4 | In progress |
+| 1. Reliability | 3 / 4 | In progress |
 | 2. Cleanup | 0 / 4 | Not started |
 | 3. Features | 0 / 4 | Not started |
 
@@ -27,8 +27,8 @@ Background: [ARCHITECTURE.md](ARCHITECTURE.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.m
 - [x] **1.2 Config auto-reload** (`js/config-loader.js`, `js/app.js`)
   `config.json` is re-read every 5 minutes (`settings.configReloadMs`); a failed or unreadable file is ignored. Checked in headless Edge; not yet on the iPad.
   **Done when:** an edit appears without tapping refresh, and a broken file does not blank the screen.
-- [ ] **1.3 Ambient rotation** (`js/display-renderer.js`)
-  Keep the rotation position when a refresh brings the same items.
+- [x] **1.3 Ambient rotation** (`js/display-renderer.js`)
+  A refresh with the same items keeps the rotation position and timer. Covered by `tests/run.js` and checked in headless Edge; not yet on the iPad.
   **Done when:** every ambient item appears in turn.
 - [ ] **1.4 Offline on iOS 9** (AppCache; local storage for the last config; the manifest needs `NETWORK: *` so `config.json?t=` requests still go out)
   **Done when:** on the iPad, with Wi-Fi off, the page still reloads and shows content.
