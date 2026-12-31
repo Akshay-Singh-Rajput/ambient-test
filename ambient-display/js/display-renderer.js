@@ -493,9 +493,9 @@ AmbientDisplay.displayRenderer = (function () {
     }
   }
 
-  /* Celebration keeps the older stage until it gets its own theme. */
   function usesDayScreen(mode) {
-    return mode === 'standard' || mode === 'focus' || mode === 'calm' || mode === 'quiet';
+    return mode === 'standard' || mode === 'focus' || mode === 'calm' || mode === 'quiet' ||
+      mode === 'celebration';
   }
 
   function mount(container, settings) {

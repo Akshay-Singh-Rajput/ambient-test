@@ -54,9 +54,9 @@ Purpose: [PURPOSE.md](PURPOSE.md). Background: [ARCHITECTURE.md](ARCHITECTURE.md
 
 ## Current order: the viewer's screen first, admin (2.3) afterwards
 
-- [ ] **U1 Normal theme** (built; waiting for review and an iPad check)
-- [ ] **U2 Warm (romantic) theme** (built; preview with `?theme=warm`; waiting for review)
-- [ ] **U3 Celebrate theme**
+- [x] **U1 Normal theme**
+- [x] **U2 Warm (romantic) theme** (preview with `?theme=warm`)
+- [ ] **U3 Celebrate theme** (built; preview with `?preview=celebrate`; waiting for review)
 - [ ] **U4 Taps:** next photo, open a note, tick off a reminder
 - [ ] **U5 Offline** (same as 1.4)
 

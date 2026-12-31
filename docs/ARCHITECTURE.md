@@ -43,6 +43,8 @@ In `standard`, `focus`, `calm` and `quiet` modes, `js/day-screen.js` (styled by 
 
 `theme.name` picks `normal` or `warm`; `?theme=warm` overrides it on one device. `user.from` signs the note in Warm.
 
+Special days: `dayScreen.celebration()` decides. Birthdays and anniversaries repeat yearly; festivals and `custom` messages match the exact date. Night modes keep their layout and show a small greeting. This replaces the celebration condition in the table below. `?preview=celebrate` forces the screen.
+
 ## Display modes
 
 `display-modes.js` takes the first row that matches:

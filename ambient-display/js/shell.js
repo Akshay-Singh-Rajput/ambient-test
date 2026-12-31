@@ -135,7 +135,10 @@ AmbientDisplay.shell = (function () {
       dateEl.style.display = flags.showDate === false ? 'none' : '';
     }
     if (nightMessageEl) {
-      if (isPrepare && screen.prepareMessage && flags.showPersonalMessage !== false) {
+      if ((isPrepare || isBedside) && screen.nightGreeting) {
+        nightMessageEl.textContent = screen.nightGreeting;
+        nightMessageEl.style.display = 'block';
+      } else if (isPrepare && screen.prepareMessage && flags.showPersonalMessage !== false) {
         nightMessageEl.textContent = screen.prepareMessage;
         nightMessageEl.style.display = 'block';
       } else {

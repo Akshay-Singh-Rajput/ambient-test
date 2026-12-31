@@ -44,6 +44,12 @@ AmbientDisplay.presentationEngine = (function () {
 
     screen = AmbientDisplay.presentationRules.apply(items, displayMode, config, now);
     screen.now = now;
+
+    /* A special day gets one small greeting on the dark night screens. */
+    if (displayMode.id === 'prepare' || displayMode.id === 'bedside') {
+      var party = AmbientDisplay.dayScreen.celebration(config, now);
+      screen.nightGreeting = party ? party.headline : null;
+    }
     screen.minimalRefresh = displayMode.flags && displayMode.flags.minimalRefresh;
     return screen;
   }

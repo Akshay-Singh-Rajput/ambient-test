@@ -151,8 +151,70 @@ AmbientDisplay.dayScreen = (function () {
     return (preview && preview.getThemeOverride()) || (config.theme && config.theme.name) || 'normal';
   }
 
+  /* Birthdays and anniversaries come round every year. */
+  function isOnDay(date, now, yearly) {
+    var u = AmbientDisplay.providerUtils;
+    var parts = String(date).split('-');
+
+    if (yearly && parts.length === 3) {
+      return parseInt(parts[1], 10) === now.getMonth() + 1 && parseInt(parts[2], 10) === now.getDate();
+    }
+    return !!date && u.isSameDay(date, now);
+  }
+
+  function datedMessage(config, now, scope, yearly) {
+    var messages = config.personalMessages || [];
+    var i;
+
+    for (i = 0; i < messages.length; i++) {
+      if (messages[i].scope === scope && messages[i].text && isOnDay(messages[i].date, now, yearly)) {
+        return messages[i].text;
+      }
+    }
+    return null;
+  }
+
+  /* What to celebrate today, or null. Never ahead of the day itself. */
+  function celebration(config, now) {
+    var name = (config.user && config.user.name) || '';
+    var from = (config.user && config.user.from) || '';
+    var types = (config.displayModes && config.displayModes.celebrationTypes) || [];
+    var items = (config.agenda && config.agenda.items) || [];
+    var birthday = datedMessage(config, now, 'birthday', true);
+    var custom;
+    var item;
+    var i;
+
+    if (AmbientDisplay.previewMode && AmbientDisplay.previewMode.isCelebratePreview()) {
+      birthday = birthday || 'Have the best day.';
+    }
+    if (birthday) {
+      return { headline: 'Happy birthday, ' + name + '!', text: birthday, from: from };
+    }
+
+    custom = datedMessage(config, now, 'custom', false);
+
+    for (i = 0; i < items.length; i++) {
+      item = items[i];
+      if (types.indexOf(item.type) !== -1 &&
+          isOnDay(item.date, now, item.type !== 'festival')) {
+        return {
+          headline: item.type === 'birthday' && name &&
+            String(item.title).toLowerCase().indexOf(name.toLowerCase()) !== -1
+            ? 'Happy birthday, ' + name + '!'
+            : item.title,
+          text: custom,
+          from: custom ? from : ''
+        };
+      }
+    }
+
+    return custom ? { headline: custom, text: null, from: from } : null;
+  }
+
   function build(config, now) {
-    var theme = themeFor(config);
+    var party = celebration(config, now);
+    var theme = party ? 'celebrate' : themeFor(config);
     var slot = slotFor(now);
     var plan = itemsOn(config, now, 0);
     var notes = pinnedNotes(config);
@@ -207,6 +269,21 @@ AmbientDisplay.dayScreen = (function () {
         label: 'Quote',
         text: '\u201C' + quote.text + '\u201D' + (quote.author ? ' \u2014 ' + quote.author : '')
       });
+    }
+
+    if (party) {
+      /* The rest of the day stays visible on the bottom line. */
+      bottom = [];
+      for (i = 0; i < plan.length; i++) {
+        /* The celebrated item is already the headline. */
+        if (((config.displayModes && config.displayModes.celebrationTypes) || []).indexOf(plan[i].type) === -1) {
+          bottom.push({
+            label: 'Today',
+            text: plan[i].title + (plan[i].time ? ', ' + formatTime(plan[i].time, config.shell && config.shell.hourFormat) : '')
+          });
+        }
+      }
+      return { theme: theme, celebration: party, photo: photo, lines: bottom };
     }
 
     return {
@@ -324,7 +401,41 @@ AmbientDisplay.dayScreen = (function () {
     return html + '</div>';
   }
 
+  /* Still confetti, kept to the edges so it never crosses the text. */
+  function confettiHtml() {
+    var spots = [[3, 4], [11, 13], [13, 3], [91, 3], [89, 14], [96, 3], [5, 34], [93, 38],
+      [2, 62], [97, 66], [9, 84], [17, 93], [83, 90], [92, 80]];
+    var html = '';
+    var i;
+
+    for (i = 0; i < spots.length; i++) {
+      html += '<i class="ambient-day__confetti ambient-day__confetti--' + (i % 3) +
+        '" style="left:' + spots[i][0] + '%;top:' + spots[i][1] + '%"></i>';
+    }
+    return html;
+  }
+
+  function celebrateHtml(model) {
+    var party = model.celebration;
+    var html = '<div class="ambient-day__party">' + confettiHtml() +
+      '<p class="ambient-day__cheer">' + escapeHtml(party.headline) + '</p>';
+
+    if (model.photo) {
+      html += '<div class="ambient-day__partyframe">' +
+        photoHtml(model.photo, 'ambient-day__framed') + '</div>';
+    }
+    if (party.text) {
+      html += '<p class="ambient-day__wish">' + escapeHtml(party.text) +
+        (party.from ? ' <span class="ambient-day__from">&mdash; ' + escapeHtml(party.from) + '</span>' : '') + '</p>';
+    }
+
+    return html + '</div>';
+  }
+
   function mainHtml(model, hourFormat) {
+    if (model.theme === 'celebrate') {
+      return celebrateHtml(model);
+    }
     if (model.theme === 'warm') {
       return warmHtml(model, hourFormat);
     }
@@ -407,8 +518,8 @@ AmbientDisplay.dayScreen = (function () {
   /* The background and header colours live on <html>. */
   function setPageTheme(theme) {
     var html = document.documentElement;
-    html.className = html.className.replace(/\s*ambient-theme-warm/g, '') +
-      (theme === 'warm' ? ' ambient-theme-warm' : '');
+    html.className = html.className.replace(/\s*ambient-theme-(warm|celebrate)/g, '') +
+      (theme === 'warm' || theme === 'celebrate' ? ' ambient-theme-' + theme : '');
   }
 
   function hide() {
@@ -433,6 +544,7 @@ AmbientDisplay.dayScreen = (function () {
 
   return {
     build: build,
+    celebration: celebration,
     mount: mount,
     render: render,
     hide: hide,

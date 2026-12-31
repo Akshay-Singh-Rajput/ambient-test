@@ -25,6 +25,11 @@ AmbientDisplay.previewMode = (function () {
     return match ? match[1] : null;
   }
 
+  /* ?preview=celebrate shows the special-day screen on any date. */
+  function isCelebratePreview() {
+    return readPreviewParam() === 'celebrate';
+  }
+
   function isAdminPreview() {
     return readPreviewParam() === '1';
   }
@@ -32,6 +37,7 @@ AmbientDisplay.previewMode = (function () {
   return {
     getIntentOverride: getIntentOverride,
     getThemeOverride: getThemeOverride,
+    isCelebratePreview: isCelebratePreview,
     isAdminPreview: isAdminPreview
   };
 })();

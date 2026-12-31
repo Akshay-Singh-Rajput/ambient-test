@@ -326,6 +326,40 @@ test('an unknown theme falls back to normal', () => {
   assert.strictEqual(day(Object.assign({ theme: { name: 'neon' } }, busy), 9).theme, 'normal');
 });
 
+// The whole screen on 1 January 2027, for a special-day config.
+const special = (date, extra) => Object.assign(
+  { user: { name: 'Subi' }, agenda: { items: [{ type: 'birthday', title: "Subi's Birthday", date }] } }, extra);
+const at = (config, hour) => screenAt(config, new Date(2027, 0, 1, hour, 0));
+
+test('celebration starts on the day, not before', () => {
+  assert.strictEqual(at(special('2027-01-01'), 12).displayMode, 'celebration');
+  assert.notStrictEqual(at(special('2027-01-02'), 12).displayMode, 'celebration');
+});
+
+test('a birthday comes round every year', () => {
+  assert.strictEqual(day(special('1999-01-01'), 12).celebration.headline, 'Happy birthday, Subi!');
+});
+
+test('her birthday message is shown with the greeting', () => {
+  const config = { user: { name: 'Subi', from: 'A' }, personalMessages: [{ scope: 'birthday', date: '2000-01-01', text: 'Yay' }] };
+  const party = day(config, 9).celebration;
+  assert.strictEqual(party.text, 'Yay');
+  assert.strictEqual(party.from, 'A');
+});
+
+test('the night screen stays dark, with a small greeting', () => {
+  for (const hour of [22, 1]) {
+    const screen = at(special('2027-01-01'), hour);
+    assert.ok(screen.displayMode === 'prepare' || screen.displayMode === 'bedside', screen.displayMode);
+    assert.strictEqual(screen.nightGreeting, 'Happy birthday, Subi!');
+  }
+});
+
+test('plans on a special day stay on the bottom line', () => {
+  const config = special('2027-01-01', { calendar: { events: [{ title: 'Dinner', date: 'today', time: '20:00' }] } });
+  assert.deepStrictEqual(Array.from(day(config, 12).lines, (l) => l.text), ['Dinner, 8:00 PM']);
+});
+
 let failed = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try {

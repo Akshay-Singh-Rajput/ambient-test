@@ -286,3 +286,97 @@ html.ambient-ipad-mini.ambient-theme-warm {
 .ambient-day--warm .ambient-day__headline {
   font-size: 48px;
 }
+
+/* --- Celebrate theme: deep plum and gold, for the day itself. --- */
+
+html.ambient-ipad-mini.ambient-theme-celebrate {
+  background: #3a1433;
+  color: #fbeed5;
+}
+
+.ambient-day--celebrate {
+  color: #fbeed5;
+}
+
+.ambient-day__party {
+  position: relative;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+  padding: 0 80px;
+  text-align: center;
+}
+
+.ambient-day__cheer {
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #f2c75c;
+}
+
+.ambient-day__partyframe {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  width: 520px;
+  min-height: 0;
+  margin-top: 16px;
+  padding: 10px;
+  border-radius: 6px;
+  background: #fbeed5;
+}
+
+.ambient-day__wish {
+  margin-top: 14px;
+  font-family: "Snell Roundhand", "Segoe Script", cursive;
+  font-size: 36px;
+  line-height: 1.35;
+}
+
+.ambient-day--celebrate .ambient-day__label {
+  color: #f2c75c;
+}
+
+.ambient-day__from {
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font-size: 22px;
+  color: #f2c75c;
+}
+
+.ambient-day__confetti {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 6px;
+  background: #f2c75c;
+}
+
+.ambient-day__confetti--1 {
+  width: 8px;
+  height: 20px;
+  border-radius: 2px;
+  background: #e86a92;
+  -webkit-transform: rotate(35deg);
+  transform: rotate(35deg);
+}
+
+.ambient-day__confetti--2 {
+  height: 7px;
+  border-radius: 2px;
+  background: #7ec8c4;
+  -webkit-transform: rotate(-25deg);
+  transform: rotate(-25deg);
+}

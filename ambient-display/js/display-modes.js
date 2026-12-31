@@ -310,7 +310,7 @@ AmbientDisplay.displayModes = (function () {
 
       modeId = 'bedside';
 
-    } else if (hasCelebration(items, cfg)) {
+    } else if (!intentPhase && AmbientDisplay.dayScreen.celebration(cfg, now || new Date())) {
 
       modeId = 'celebration';
 
