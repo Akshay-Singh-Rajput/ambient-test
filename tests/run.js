@@ -131,7 +131,9 @@ function rendererWithClock() {
       get firstChild() { return { html }; },
       appendChild(child) { if (child.html !== undefined) html = child.html; },
       querySelector: () => null,
-      setAttribute() {}
+      setAttribute() {},
+      removeAttribute() {},
+      addEventListener() {}
     };
     elements.push(node);
     return node;
@@ -358,6 +360,34 @@ test('the night screen stays dark, with a small greeting', () => {
 test('plans on a special day stay on the bottom line', () => {
   const config = special('2027-01-01', { calendar: { events: [{ title: 'Dinner', date: 'today', time: '20:00' }] } });
   assert.deepStrictEqual(Array.from(day(config, 12).lines, (l) => l.text), ['Dinner, 8:00 PM']);
+});
+
+const errand = { type: 'reminder', title: 'Post letter', date: '2026-12-30', time: '09:00' };
+const errands = { agenda: { items: [errand] } };
+
+test('an overdue reminder stays until it is ticked', () => {
+  const titles = (model) => Array.from([model.lead.item].concat(Array.from(model.rest)).filter(Boolean), (i) => i.title);
+  assert.deepStrictEqual(titles(day(errands, 15)), ['Post letter']);
+});
+
+test('a ticked reminder is crossed out that day and gone the next', () => {
+  const app = load();
+  const config = app.configLoader.normalizeConfig(errands);
+  const today = new Date(2027, 0, 1, 15, 0);
+  app.dayScreen.toggleTick(errand, today);
+  assert.strictEqual(app.dayScreen.build(config, today).rest[0].done, true);
+  assert.strictEqual(app.dayScreen.build(config, new Date(2027, 0, 2, 9, 0)).rest.length, 0);
+  app.dayScreen.toggleTick(errand, today);
+  assert.strictEqual(app.dayScreen.build(config, today).lead.item.done, false);
+});
+
+test('ticks survive a page reload', () => {
+  const stored = {};
+  const window = { location: { search: '' }, localStorage: {
+    getItem: (k) => stored[k] || null, setItem: (k, v) => { stored[k] = v; } } };
+  const today = new Date(2027, 0, 1, 15, 0);
+  load({ window }).dayScreen.toggleTick(errand, today);
+  assert.ok(load({ window }).dayScreen.tickedOn(errand, today));
 });
 
 let failed = 0;

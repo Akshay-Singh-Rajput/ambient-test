@@ -18,6 +18,54 @@ AmbientDisplay.dayScreen = (function () {
   var lineIndex = 0;
   var lineTimer = null;
   var lineKey = '';
+  var TICK_KEY = 'ambient-ticks';
+  var NOTE_CLOSE_MS = 60000;
+  var memoryTicks = {};
+  var photoOffset = 0;
+  var sheetEl = null;
+  var sheetTimer = null;
+  var lastConfig = null;
+  var tickable = [];
+
+  /* Ticks live on this device only. Private browsing falls back to memory. */
+  function readTicks() {
+    try {
+      return JSON.parse(window.localStorage.getItem(TICK_KEY)) || memoryTicks;
+    } catch (e) {
+      return memoryTicks;
+    }
+  }
+
+  /* "today" means a new reminder each day, so the day is part of its key. */
+  function tickId(item, now) {
+    var word = String(item.date).toLowerCase();
+    var daily = word === 'today' || word === 'tomorrow';
+
+    return item.title + '|' + word + '|' + (item.time || '') +
+      (daily ? '|' + AmbientDisplay.providerUtils.dayIndex(now) : '');
+  }
+
+  /* The day it was ticked, or undefined. */
+  function tickedOn(item, now) {
+    return readTicks()[tickId(item, now)];
+  }
+
+  function toggleTick(item, now) {
+    var ticks = readTicks();
+    var id = tickId(item, now);
+
+    if (ticks[id]) {
+      delete ticks[id];
+    } else {
+      ticks[id] = AmbientDisplay.providerUtils.dayIndex(now);
+    }
+    memoryTicks = ticks;
+    try {
+      window.localStorage.setItem(TICK_KEY, JSON.stringify(ticks));
+    } catch (e) {
+      /* Storage is unavailable; the tick lasts until the page reloads. */
+    }
+  }
 
   function slotFor(now) {
     var hour = now.getHours();
@@ -58,17 +106,40 @@ AmbientDisplay.dayScreen = (function () {
     var j;
     var item;
     var key;
+    var days;
+    var reminder;
+    var ticked;
+
+    if (daysAhead === 0 && AmbientDisplay.previewMode && AmbientDisplay.previewMode.isTapPreview()) {
+      sources.push([{ type: 'reminder', title: 'Try ticking me', date: 'today' }]);
+    }
 
     for (i = 0; i < sources.length; i++) {
       for (j = 0; j < sources[i].length; j++) {
         item = sources[i][j];
-        if (u.daysUntil(item.date, now) !== daysAhead || u.isFinished(item, now)) {
+        days = u.daysUntil(item.date, now);
+        reminder = item.type === 'reminder';
+        ticked = reminder ? tickedOn(item, now) : undefined;
+
+        /* A reminder stays, even overdue, until the day after it is ticked. */
+        if (reminder && daysAhead === 0) {
+          if (days > 0 || (ticked && ticked !== u.dayIndex(now))) {
+            continue;
+          }
+        } else if (days !== daysAhead || ticked || u.isFinished(item, now)) {
           continue;
         }
+
         key = String(item.title).toLowerCase() + '|' + (item.time || '');
         if (!seen[key]) {
           seen[key] = true;
-          result.push({ type: item.type || 'appointment', title: item.title, time: item.time || null });
+          result.push({
+            type: item.type || 'appointment',
+            title: item.title,
+            time: item.time || null,
+            date: item.date,
+            done: !!ticked
+          });
         }
       }
     }
@@ -83,6 +154,10 @@ AmbientDisplay.dayScreen = (function () {
   function nextItem(plan, now) {
     var current = AmbientDisplay.dayPhase.minutesNow(now);
     var i;
+
+    plan = plan.filter(function (item) {
+      return !item.done;
+    });
 
     for (i = 0; i < plan.length; i++) {
       if (minutesOf(plan[i].time) >= current) {
@@ -143,7 +218,9 @@ AmbientDisplay.dayScreen = (function () {
     var minutes = (config.photos && config.photos.rotationMinutes) ||
       (config.settings && config.settings.photoRotationMinutes) || 30;
 
-    return photos.length ? photos[Math.floor(now.getTime() / (minutes * 60000)) % photos.length] : null;
+    return photos.length
+      ? photos[(Math.floor(now.getTime() / (minutes * 60000)) + photoOffset) % photos.length]
+      : null;
   }
 
   function themeFor(config) {
@@ -242,14 +319,14 @@ AmbientDisplay.dayScreen = (function () {
     } else if (theme === 'warm' && note) {
       /* Warm keeps the note in the centre all day. */
       lead = { kind: 'note', text: note };
-    } else if (plan.length && slot === 'day') {
+    } else if (nextItem(plan, now) && slot === 'day') {
       lead = { kind: 'event', item: nextItem(plan, now) };
-    } else if (photo && (!plan.length || slot === 'evening')) {
+    } else if (photo && (!nextItem(plan, now) || slot === 'evening')) {
       lead = { kind: 'photo', text: note };
     } else if (note) {
       lead = { kind: 'note', text: note };
     } else {
-      lead = plan.length ? { kind: 'event', item: nextItem(plan, now) } : { kind: 'none' };
+      lead = nextItem(plan, now) ? { kind: 'event', item: nextItem(plan, now) } : { kind: 'none' };
     }
 
     for (i = 0; i < plan.length; i++) {
@@ -309,8 +386,32 @@ AmbientDisplay.dayScreen = (function () {
   }
 
   function photoHtml(photo, className) {
-    return '<div class="' + className + '" style="background-image:url(&quot;' +
+    return '<div data-tap="photo" class="' + className + '" style="background-image:url(&quot;' +
       escapeHtml(encodeURI(photo.src)) + '&quot;)"></div>';
+  }
+
+  /* Marks a reminder so a tap on it can be traced back. */
+  function tickAttribute(item) {
+    if (item.type !== 'reminder') {
+      return '';
+    }
+    tickable.push(item);
+    return ' data-tap="done" data-index="' + (tickable.length - 1) + '"';
+  }
+
+  function eventHtml(item, hourFormat) {
+    var time = formatTime(item.time, hourFormat);
+    var when = item.type === 'reminder' ? 'Reminder' : 'Today';
+
+    if (time) {
+      when += ' at ' + time;
+    }
+
+    return '<p class="ambient-day__when">' + when + '</p>' +
+      '<p class="ambient-day__headline">' + escapeHtml(item.title) + '</p>' +
+      (item.type === 'reminder'
+        ? '<p class="ambient-day__done"' + tickAttribute(item) + '>Done</p>'
+        : '');
   }
 
   function leadHtml(model, hourFormat) {
@@ -319,15 +420,13 @@ AmbientDisplay.dayScreen = (function () {
     var html = '<div class="ambient-day__lead ambient-day__lead--' + lead.kind + '">';
 
     if (lead.kind === 'event') {
-      time = formatTime(lead.item.time, hourFormat);
-      html += '<p class="ambient-day__when">' + (time ? 'Today at ' + time : 'Today') + '</p>';
-      html += '<p class="ambient-day__headline">' + escapeHtml(lead.item.title) + '</p>';
+      html += eventHtml(lead.item, hourFormat);
     } else if (lead.kind === 'note') {
-      html += '<p class="ambient-day__message">' + escapeHtml(lead.text) + '</p>';
+      html += '<p data-tap="note" class="ambient-day__message">' + escapeHtml(lead.text) + '</p>';
     } else if (lead.kind === 'photo') {
       html += photoHtml(model.photo, 'ambient-day__big-photo');
       if (lead.text) {
-        html += '<p class="ambient-day__caption">' + escapeHtml(lead.text) + '</p>';
+        html += '<p data-tap="note" class="ambient-day__caption">' + escapeHtml(lead.text) + '</p>';
       }
     }
 
@@ -339,11 +438,18 @@ AmbientDisplay.dayScreen = (function () {
     var html = '<div class="ambient-day__card ambient-day__card--plan"><p class="ambient-day__label">' + title + '</p>';
     var i;
     var time;
+    var item;
+    var tick;
 
     for (i = 0; i < model.rest.length; i++) {
-      time = formatTime(model.rest[i].time, hourFormat);
-      html += '<p class="ambient-day__row"><span class="ambient-day__time">' + (time || 'All day') + '</span>' +
-        escapeHtml(model.rest[i].title) + '</p>';
+      item = model.rest[i];
+      time = formatTime(item.time, hourFormat);
+      tick = item.type === 'reminder';
+      html += '<p class="ambient-day__row' + (tick ? ' ambient-day__row--tick' : '') +
+        (item.done ? ' ambient-day__row--done' : '') + '"' + tickAttribute(item) + '>' +
+        '<span class="ambient-day__time">' +
+        (tick ? (item.done ? '\u2713 ' : '\u25CB ') : '') + (time || (tick ? 'To do' : 'All day')) +
+        '</span>' + escapeHtml(item.title) + '</p>';
     }
     if (!model.rest.length) {
       html += '<p class="ambient-day__row">' + (model.hasPlan ? 'Nothing else today' : 'Nothing planned') + '</p>';
@@ -373,7 +479,6 @@ AmbientDisplay.dayScreen = (function () {
     var lead = model.lead;
     var size = lead.text && lead.text.length > 70 ? ' ambient-day__hand--long' : '';
     var html = '<div class="ambient-day__pair">';
-    var time;
 
     if (model.photo) {
       html += '<div class="ambient-day__frame">' + photoHtml(model.photo, 'ambient-day__framed') +
@@ -383,11 +488,9 @@ AmbientDisplay.dayScreen = (function () {
 
     html += '<div class="ambient-day__words">';
     if (lead.kind === 'event') {
-      time = formatTime(lead.item.time, hourFormat);
-      html += '<p class="ambient-day__when">' + (time ? 'Today at ' + time : 'Today') + '</p>';
-      html += '<p class="ambient-day__headline">' + escapeHtml(lead.item.title) + '</p>';
+      html += eventHtml(lead.item, hourFormat);
     } else if (lead.text) {
-      html += '<p class="ambient-day__hand' + size + '">' + escapeHtml(lead.text) + '</p>';
+      html += '<p data-tap="note" class="ambient-day__hand' + size + '">' + escapeHtml(lead.text) + '</p>';
       if (model.from) {
         html += '<p class="ambient-day__signature">&mdash; ' + escapeHtml(model.from) + '</p>';
       }
@@ -425,7 +528,7 @@ AmbientDisplay.dayScreen = (function () {
         photoHtml(model.photo, 'ambient-day__framed') + '</div>';
     }
     if (party.text) {
-      html += '<p class="ambient-day__wish">' + escapeHtml(party.text) +
+      html += '<p data-tap="note" class="ambient-day__wish">' + escapeHtml(party.text) +
         (party.from ? ' <span class="ambient-day__from">&mdash; ' + escapeHtml(party.from) + '</span>' : '') + '</p>';
     }
 
@@ -454,6 +557,14 @@ AmbientDisplay.dayScreen = (function () {
 
   function showLine() {
     var line = lines.length ? lines[lineIndex % lines.length] : null;
+
+    if (line && line.label === 'Note') {
+      lineEl.setAttribute('data-tap', 'note');
+      lineEl.setAttribute('data-text', line.text);
+    } else {
+      lineEl.removeAttribute('data-tap');
+      lineEl.removeAttribute('data-text');
+    }
 
     lineEl.innerHTML = line
       ? '<span class="ambient-day__label">' + line.label + '</span> ' + escapeHtml(line.text)
@@ -489,6 +600,70 @@ AmbientDisplay.dayScreen = (function () {
     }
   }
 
+  function closeSheet() {
+    if (sheetTimer) {
+      window.clearTimeout(sheetTimer);
+      sheetTimer = null;
+    }
+    if (sheetEl && sheetEl.parentNode) {
+      sheetEl.parentNode.removeChild(sheetEl);
+    }
+    sheetEl = null;
+  }
+
+  /* The tapped note large, with the other notes under it. */
+  function openNote(text) {
+    var notes = (lastConfig && lastConfig.notes) || [];
+    var html = '<p class="ambient-sheet__text">' + escapeHtml(text) + '</p>';
+    var others = 0;
+    var i;
+
+    closeSheet();
+    for (i = 0; i < notes.length && others < 5; i++) {
+      if (notes[i].text && notes[i].text !== text) {
+        html += (others ? '' : '<p class="ambient-sheet__label">Other notes</p>') +
+          '<p class="ambient-sheet__other">' + escapeHtml(notes[i].text) + '</p>';
+        others += 1;
+      }
+    }
+    html += '<p class="ambient-sheet__hint">Tap anywhere to close</p>';
+
+    sheetEl = document.createElement('div');
+    sheetEl.className = 'ambient-sheet';
+    sheetEl.innerHTML = html;
+    sheetEl.addEventListener('click', closeSheet, false);
+    el.parentNode.appendChild(sheetEl);
+    sheetTimer = window.setTimeout(closeSheet, NOTE_CLOSE_MS);
+  }
+
+  function handleTap(event) {
+    var node = event.target;
+    var action;
+
+    while (node && node !== el && !(node.getAttribute && node.getAttribute('data-tap'))) {
+      node = node.parentNode;
+    }
+    if (!node || node === el) {
+      return;
+    }
+
+    action = node.getAttribute('data-tap');
+    if (action === 'photo') {
+      photoOffset += 1;
+      render(lastConfig, new Date());
+    } else if (action === 'done') {
+      toggleTick(tickable[Number(node.getAttribute('data-index'))], new Date());
+      render(lastConfig, new Date());
+    } else if (action === 'note') {
+      openNote(node.getAttribute('data-text') || noteText(node));
+    }
+  }
+
+  /* The note itself, without the signature. */
+  function noteText(node) {
+    return node.firstChild ? node.firstChild.textContent : '';
+  }
+
   function mount(container) {
     el = document.createElement('main');
     el.className = 'ambient-day';
@@ -498,11 +673,15 @@ AmbientDisplay.dayScreen = (function () {
     lineEl.className = 'ambient-day__line';
     el.appendChild(mainEl);
     el.appendChild(lineEl);
+    el.addEventListener('click', handleTap, false);
     container.appendChild(el);
   }
 
   function render(config, now) {
     var model = build(config, now);
+
+    lastConfig = config;
+    tickable = [];
     var html = mainHtml(model, config.shell && config.shell.hourFormat);
 
     el.style.display = '';
@@ -524,6 +703,7 @@ AmbientDisplay.dayScreen = (function () {
 
   function hide() {
     if (el) {
+      closeSheet();
       setPageTheme(null);
       el.style.display = 'none';
     }
@@ -545,6 +725,8 @@ AmbientDisplay.dayScreen = (function () {
   return {
     build: build,
     celebration: celebration,
+    tickedOn: tickedOn,
+    toggleTick: toggleTick,
     mount: mount,
     render: render,
     hide: hide,

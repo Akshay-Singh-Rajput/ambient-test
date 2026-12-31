@@ -30,6 +30,11 @@ AmbientDisplay.previewMode = (function () {
     return readPreviewParam() === 'celebrate';
   }
 
+  /* ?preview=taps adds a sample reminder that can be ticked. */
+  function isTapPreview() {
+    return readPreviewParam() === 'taps';
+  }
+
   function isAdminPreview() {
     return readPreviewParam() === '1';
   }
@@ -38,6 +43,7 @@ AmbientDisplay.previewMode = (function () {
     getIntentOverride: getIntentOverride,
     getThemeOverride: getThemeOverride,
     isCelebratePreview: isCelebratePreview,
+    isTapPreview: isTapPreview,
     isAdminPreview: isAdminPreview
   };
 })();

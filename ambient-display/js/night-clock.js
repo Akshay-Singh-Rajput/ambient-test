@@ -91,6 +91,11 @@ AmbientDisplay.nightClock = (function () {
     var i;
 
     for (i = 0; i < agenda.length; i++) {
+      /* Ticked reminders are not mentioned again at night. */
+      if (agenda[i].type === 'reminder' && AmbientDisplay.dayScreen &&
+          AmbientDisplay.dayScreen.tickedOn(agenda[i], new Date())) {
+        continue;
+      }
       items.push(agenda[i]);
     }
 

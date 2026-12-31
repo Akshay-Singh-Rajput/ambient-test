@@ -45,6 +45,8 @@ In `standard`, `focus`, `calm` and `quiet` modes, `js/day-screen.js` (styled by 
 
 Special days: `dayScreen.celebration()` decides. Birthdays and anniversaries repeat yearly; festivals and `custom` messages match the exact date. Night modes keep their layout and show a small greeting. This replaces the celebration condition in the table below. `?preview=celebrate` forces the screen.
 
+Taps (`day-screen.js`): a photo shows the next one, a note opens full screen, and a `reminder` item can be ticked. Ticks are kept in `localStorage` on that device. A reminder stays, even overdue, until ticked.
+
 ## Display modes
 
 `display-modes.js` takes the first row that matches:
