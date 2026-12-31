@@ -1,0 +1,382 @@
+/**
+ * day-screen.js — Normal theme for morning, day and evening (ES5)
+ * What shows when: docs/SCREENS.md
+ */
+
+/* global AmbientDisplay */
+var AmbientDisplay = AmbientDisplay || {};
+
+AmbientDisplay.dayScreen = (function () {
+  /* Today's items of these types take the centre at any time of day. */
+  var IMPORTANT = { deadline: true, travel: true, flight: true, interview: true };
+
+  var el = null;
+  var mainEl = null;
+  var lineEl = null;
+  var lastHtml = '';
+  var lines = [];
+  var lineIndex = 0;
+  var lineTimer = null;
+  var lineKey = '';
+
+  function slotFor(now) {
+    var hour = now.getHours();
+    if (hour >= 6 && hour < 12) {
+      return 'morning';
+    }
+    return hour >= 12 && hour < 17 ? 'day' : 'evening';
+  }
+
+  function minutesOf(time) {
+    return time ? AmbientDisplay.dayPhase.parseTimeToMinutes(time) : -1;
+  }
+
+  function formatTime(time, hourFormat) {
+    var total = minutesOf(time);
+    var hours = Math.floor(total / 60);
+    var minutes = AmbientDisplay.providerUtils.pad(total % 60);
+
+    if (total < 0) {
+      return '';
+    }
+    if (hourFormat === '24') {
+      return AmbientDisplay.providerUtils.pad(hours) + ':' + minutes;
+    }
+    return (hours % 12 || 12) + ':' + minutes + (hours < 12 ? ' AM' : ' PM');
+  }
+
+  /* Agenda items and calendar events on one day, without duplicates. */
+  function itemsOn(config, now, daysAhead) {
+    var u = AmbientDisplay.providerUtils;
+    var sources = [
+      (config.agenda && config.agenda.items) || [],
+      (config.calendar && config.calendar.events) || []
+    ];
+    var result = [];
+    var seen = {};
+    var i;
+    var j;
+    var item;
+    var key;
+
+    for (i = 0; i < sources.length; i++) {
+      for (j = 0; j < sources[i].length; j++) {
+        item = sources[i][j];
+        if (u.daysUntil(item.date, now) !== daysAhead || u.isFinished(item, now)) {
+          continue;
+        }
+        key = String(item.title).toLowerCase() + '|' + (item.time || '');
+        if (!seen[key]) {
+          seen[key] = true;
+          result.push({ type: item.type || 'appointment', title: item.title, time: item.time || null });
+        }
+      }
+    }
+
+    result.sort(function (a, b) {
+      return minutesOf(a.time) - minutesOf(b.time);
+    });
+    return result;
+  }
+
+  /* The next timed item; else one still in progress; else an all-day item. */
+  function nextItem(plan, now) {
+    var current = AmbientDisplay.dayPhase.minutesNow(now);
+    var i;
+
+    for (i = 0; i < plan.length; i++) {
+      if (minutesOf(plan[i].time) >= current) {
+        return plan[i];
+      }
+    }
+    for (i = plan.length - 1; i >= 0; i--) {
+      if (plan[i].time) {
+        return plan[i];
+      }
+    }
+    return plan[0] || null;
+  }
+
+  /* The one item worth mentioning about tomorrow. */
+  function mainItem(items) {
+    var i;
+
+    for (i = 0; i < items.length; i++) {
+      if (IMPORTANT[items[i].type]) {
+        return items[i];
+      }
+    }
+    return items[0] || null;
+  }
+
+  function messageFor(config, now, scopes, dated) {
+    var messages = config.personalMessages || [];
+    var i;
+    var j;
+
+    for (i = 0; i < scopes.length; i++) {
+      for (j = 0; j < messages.length; j++) {
+        if (messages[j].text && messages[j].scope === scopes[i] &&
+            (!dated || (messages[j].date && AmbientDisplay.providerUtils.isSameDay(messages[j].date, now)))) {
+          return messages[j].text;
+        }
+      }
+    }
+    return null;
+  }
+
+  function pinnedNotes(config) {
+    var notes = config.notes || [];
+    var result = [];
+    var i;
+
+    for (i = 0; i < notes.length; i++) {
+      if (notes[i].pinned && notes[i].text && !notes[i].checked) {
+        result.push(notes[i].text);
+      }
+    }
+    return result;
+  }
+
+  function currentPhoto(config, now) {
+    var photos = (config.photos && config.photos.items) || [];
+    var minutes = (config.photos && config.photos.rotationMinutes) ||
+      (config.settings && config.settings.photoRotationMinutes) || 30;
+
+    return photos.length ? photos[Math.floor(now.getTime() / (minutes * 60000)) % photos.length] : null;
+  }
+
+  function build(config, now) {
+    var slot = slotFor(now);
+    var plan = itemsOn(config, now, 0);
+    var notes = pinnedNotes(config);
+    var note = messageFor(config, now, [slot, 'daily']) || notes[0] || null;
+    var urgentText = messageFor(config, now, ['deadline', 'appointment'], true);
+    var photo = currentPhoto(config, now);
+    var important = null;
+    var lead;
+    var rest = [];
+    var bottom = [];
+    var quotes = config.quotes || [];
+    var quote;
+    var i;
+
+    for (i = 0; i < plan.length && !important; i++) {
+      if (IMPORTANT[plan[i].type]) {
+        important = plan[i];
+      }
+    }
+
+    if (urgentText) {
+      lead = { kind: 'note', text: urgentText };
+    } else if (important) {
+      lead = { kind: 'event', item: important };
+    } else if (plan.length && slot === 'day') {
+      lead = { kind: 'event', item: nextItem(plan, now) };
+    } else if (photo && (!plan.length || slot === 'evening')) {
+      lead = { kind: 'photo', text: note };
+    } else if (note) {
+      lead = { kind: 'note', text: note };
+    } else {
+      lead = plan.length ? { kind: 'event', item: nextItem(plan, now) } : { kind: 'none' };
+    }
+
+    for (i = 0; i < plan.length; i++) {
+      if (plan[i] !== lead.item) {
+        rest.push(plan[i]);
+      }
+    }
+
+    for (i = 0; i < notes.length; i++) {
+      if (notes[i] !== lead.text) {
+        bottom.push({ label: 'Note', text: notes[i] });
+      }
+    }
+    if (quotes.length) {
+      quote = quotes[AmbientDisplay.providerUtils.dayIndex(now) % quotes.length];
+      bottom.push({
+        label: 'Quote',
+        text: '\u201C' + quote.text + '\u201D' + (quote.author ? ' \u2014 ' + quote.author : '')
+      });
+    }
+
+    return {
+      slot: slot,
+      lead: lead,
+      rest: rest.slice(0, 3),
+      hasPlan: plan.length > 0,
+      tomorrow: plan.length ? null : mainItem(itemsOn(config, now, 1)),
+      weather: config.weather && config.weather.temperature !== undefined ? config.weather : null,
+      photo: photo,
+      lines: bottom
+    };
+  }
+
+  function escapeHtml(text) {
+    return String(text)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function photoHtml(photo, className) {
+    return '<div class="' + className + '" style="background-image:url(&quot;' +
+      escapeHtml(encodeURI(photo.src)) + '&quot;)"></div>';
+  }
+
+  function leadHtml(model, hourFormat) {
+    var lead = model.lead;
+    var time;
+    var html = '<div class="ambient-day__lead ambient-day__lead--' + lead.kind + '">';
+
+    if (lead.kind === 'event') {
+      time = formatTime(lead.item.time, hourFormat);
+      html += '<p class="ambient-day__when">' + (time ? 'Today at ' + time : 'Today') + '</p>';
+      html += '<p class="ambient-day__headline">' + escapeHtml(lead.item.title) + '</p>';
+    } else if (lead.kind === 'note') {
+      html += '<p class="ambient-day__message">' + escapeHtml(lead.text) + '</p>';
+    } else if (lead.kind === 'photo') {
+      html += photoHtml(model.photo, 'ambient-day__big-photo');
+      if (lead.text) {
+        html += '<p class="ambient-day__caption">' + escapeHtml(lead.text) + '</p>';
+      }
+    }
+
+    return html + '</div>';
+  }
+
+  function planHtml(model, hourFormat) {
+    var title = model.slot === 'evening' ? 'Tonight' : 'Today';
+    var html = '<div class="ambient-day__card ambient-day__card--plan"><p class="ambient-day__label">' + title + '</p>';
+    var i;
+    var time;
+
+    for (i = 0; i < model.rest.length; i++) {
+      time = formatTime(model.rest[i].time, hourFormat);
+      html += '<p class="ambient-day__row"><span class="ambient-day__time">' + (time || 'All day') + '</span>' +
+        escapeHtml(model.rest[i].title) + '</p>';
+    }
+    if (!model.rest.length) {
+      html += '<p class="ambient-day__row">' + (model.hasPlan ? 'Nothing else today' : 'Nothing planned') + '</p>';
+    }
+    if (model.tomorrow) {
+      time = formatTime(model.tomorrow.time, hourFormat);
+      html += '<p class="ambient-day__row ambient-day__row--later">Tomorrow: ' +
+        escapeHtml(model.tomorrow.title) + (time ? ', ' + time : '') + '</p>';
+    }
+
+    return html + '</div>';
+  }
+
+  function weatherHtml(weather) {
+    var rain = String(weather.condition || '').toLowerCase().indexOf('rain') !== -1;
+
+    return '<div class="ambient-day__card ambient-day__card--weather">' +
+      '<p class="ambient-day__label">' + escapeHtml(weather.location || 'Weather') + '</p>' +
+      '<p class="ambient-day__temperature">' + escapeHtml(weather.temperature) + '&deg;</p>' +
+      '<p class="ambient-day__row">' + escapeHtml(weather.condition || '') + '</p>' +
+      (rain ? '<p class="ambient-day__row">Take an umbrella</p>' : '') +
+      '</div>';
+  }
+
+  function mainHtml(model, hourFormat) {
+    var html = leadHtml(model, hourFormat) + '<div class="ambient-day__cards">' + planHtml(model, hourFormat);
+
+    if (model.weather) {
+      html += weatherHtml(model.weather);
+    }
+    if (model.photo && model.lead.kind !== 'photo') {
+      html += photoHtml(model.photo, 'ambient-day__card ambient-day__card--photo');
+    }
+
+    return html + '</div>';
+  }
+
+  function showLine() {
+    var line = lines.length ? lines[lineIndex % lines.length] : null;
+
+    lineEl.innerHTML = line
+      ? '<span class="ambient-day__label">' + line.label + '</span> ' + escapeHtml(line.text)
+      : '';
+  }
+
+  function stopRotation() {
+    if (lineTimer) {
+      window.clearInterval(lineTimer);
+      lineTimer = null;
+    }
+    lineKey = '';
+  }
+
+  /* Restart only when the list changes, so refreshes keep the position. */
+  function setLines(next, ms) {
+    var key = JSON.stringify(next);
+
+    if (key === lineKey) {
+      return;
+    }
+    stopRotation();
+    lineKey = key;
+    lines = next;
+    lineIndex = 0;
+    showLine();
+
+    if (lines.length > 1) {
+      lineTimer = window.setInterval(function () {
+        lineIndex += 1;
+        showLine();
+      }, ms);
+    }
+  }
+
+  function mount(container) {
+    el = document.createElement('main');
+    el.className = 'ambient-day';
+    mainEl = document.createElement('div');
+    mainEl.className = 'ambient-day__main';
+    lineEl = document.createElement('p');
+    lineEl.className = 'ambient-day__line';
+    el.appendChild(mainEl);
+    el.appendChild(lineEl);
+    container.appendChild(el);
+  }
+
+  function render(config, now) {
+    var model = build(config, now);
+    var html = mainHtml(model, config.shell && config.shell.hourFormat);
+
+    el.style.display = '';
+    if (html !== lastHtml) {
+      mainEl.innerHTML = html;
+      lastHtml = html;
+    }
+    setLines(model.lines, (config.settings && config.settings.ambientRotationMs) || 45000);
+  }
+
+  function hide() {
+    if (el) {
+      el.style.display = 'none';
+    }
+  }
+
+  function destroy() {
+    stopRotation();
+    if (el && el.parentNode) {
+      el.parentNode.removeChild(el);
+    }
+    el = null;
+    mainEl = null;
+    lineEl = null;
+    lastHtml = '';
+    lines = [];
+  }
+
+  return {
+    build: build,
+    mount: mount,
+    render: render,
+    hide: hide,
+    destroy: destroy
+  };
+}());

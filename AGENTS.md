@@ -42,6 +42,7 @@ config/config.json
   -> display-modes.js      (picks ONE mode)
   -> presentation-rules.js (chooses hero / context / ambient)
   -> display-renderer.js   (writes the DOM)
+day-screen.js draws the daytime content (all modes except celebration and night).
 shell.js draws greeting, clock and date separately, every second.
 ```
 

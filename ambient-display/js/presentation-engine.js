@@ -43,6 +43,7 @@ AmbientDisplay.presentationEngine = (function () {
     }
 
     screen = AmbientDisplay.presentationRules.apply(items, displayMode, config, now);
+    screen.now = now;
     screen.minimalRefresh = displayMode.flags && displayMode.flags.minimalRefresh;
     return screen;
   }

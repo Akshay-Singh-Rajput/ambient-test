@@ -493,6 +493,11 @@ AmbientDisplay.displayRenderer = (function () {
     }
   }
 
+  /* Celebration keeps the older stage until it gets its own theme. */
+  function usesDayScreen(mode) {
+    return mode === 'standard' || mode === 'focus' || mode === 'calm' || mode === 'quiet';
+  }
+
   function mount(container, settings) {
     if (settings && settings.ambientRotationMs) {
       ambientInterval = settings.ambientRotationMs;
@@ -523,6 +528,11 @@ AmbientDisplay.displayRenderer = (function () {
     stageEl.appendChild(ambientEl);
     container.appendChild(cornerEl);
     container.appendChild(stageEl);
+
+    if (AmbientDisplay.dayScreen) {
+      AmbientDisplay.dayScreen.mount(container);
+      AmbientDisplay.dayScreen.hide();
+    }
   }
 
   function render(screen) {
@@ -535,7 +545,21 @@ AmbientDisplay.displayRenderer = (function () {
       if (stageEl) {
         stageEl.style.display = 'none';
       }
+      if (AmbientDisplay.dayScreen) {
+        AmbientDisplay.dayScreen.hide();
+      }
       return;
+    }
+
+    if (AmbientDisplay.dayScreen && usesDayScreen(screen.displayMode)) {
+      stageEl.style.display = 'none';
+      startAmbientRotation([], { hideAmbient: true });
+      AmbientDisplay.dayScreen.render(AmbientDisplay.configLoader.getConfig(), screen.now || new Date());
+      return;
+    }
+
+    if (AmbientDisplay.dayScreen) {
+      AmbientDisplay.dayScreen.hide();
     }
 
     if (stageEl) {
@@ -548,6 +572,9 @@ AmbientDisplay.displayRenderer = (function () {
   }
 
   function destroy() {
+    if (AmbientDisplay.dayScreen) {
+      AmbientDisplay.dayScreen.destroy();
+    }
     clearAmbientTimer();
     ambientShownKey = '';
     if (stageEl && stageEl.parentNode) {

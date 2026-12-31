@@ -229,6 +229,62 @@ test('finished calendar events are not counted or shown as next', () => {
   assert.strictEqual(dayScreen(config, 19, 30).calendar, undefined);
 });
 
+// What the Normal theme chooses at a given time on 1 January 2027.
+function day(config, hour) {
+  const app = load();
+  return app.dayScreen.build(app.configLoader.normalizeConfig(config), new Date(2027, 0, 1, hour, 0));
+}
+
+const busy = {
+  agenda: { items: [{ type: 'appointment', title: 'Lunch', date: 'today', time: '13:00' }] },
+  calendar: { events: [{ title: 'Lunch', date: 'today', time: '13:00' }, { title: 'Bank', date: 'today', time: '18:00' }] },
+  personalMessages: [{ scope: 'morning', text: 'Good luck' }, { scope: 'evening', text: 'Rest well' }],
+  photos: { items: [{ src: 'a.svg' }] },
+  notes: [{ text: 'One', pinned: true }, { text: 'Two', pinned: true }]
+};
+
+test('morning leads with the morning note', () => {
+  const model = day(busy, 9);
+  assert.strictEqual(model.lead.text, 'Good luck');
+  assert.deepStrictEqual(Array.from(model.rest, (i) => i.title), ['Lunch', 'Bank']);
+});
+
+test('day leads with the next event and lists the rest once', () => {
+  const model = day(busy, 12);
+  assert.strictEqual(model.lead.item.title, 'Lunch');
+  assert.deepStrictEqual(Array.from(model.rest, (i) => i.title), ['Bank']);
+});
+
+test('evening leads with the photo and a note', () => {
+  const model = day(busy, 17);
+  assert.strictEqual(model.lead.kind, 'photo');
+  assert.strictEqual(model.lead.text, 'Rest well');
+});
+
+test('an important item today takes the centre in the morning', () => {
+  const config = Object.assign({}, busy, { agenda: { items: [{ type: 'flight', title: 'Flight', date: 'today', time: '15:00' }] } });
+  assert.strictEqual(day(config, 9).lead.item.title, 'Flight');
+});
+
+test('nothing planned shows the photo, and mentions tomorrow', () => {
+  const config = { photos: busy.photos, agenda: { items: [{ title: 'Dentist', date: 'tomorrow', time: '07:00' }] } };
+  const model = day(config, 12);
+  assert.strictEqual(model.lead.kind, 'photo');
+  assert.strictEqual(model.tomorrow.title, 'Dentist');
+});
+
+test('every pinned note gets a turn on the bottom line', () => {
+  assert.deepStrictEqual(Array.from(day(busy, 9).lines, (l) => l.text), ['One', 'Two']);
+});
+
+test('tomorrow mentions the important item first', () => {
+  const config = { agenda: { items: [
+    { type: 'reminder', title: 'Gift', date: 'tomorrow' },
+    { type: 'flight', title: 'Flight', date: 'tomorrow', time: '05:30' }
+  ] } };
+  assert.strictEqual(day(config, 18).tomorrow.title, 'Flight');
+});
+
 let failed = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try {

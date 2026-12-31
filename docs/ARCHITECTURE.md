@@ -37,6 +37,10 @@ Each returns `{ id, hasContent, priority, regionPreference, canBeHero, canRotate
 
 An agenda item or calendar event dated today with a time drops out an hour after that time.
 
+## Day screen (Normal theme)
+
+In `standard`, `focus`, `calm` and `quiet` modes, `js/day-screen.js` (styled by `css/day.css`) draws the content area with morning, day and evening layouts, reading the config directly. The hero/context/ambient regions are now used only by `celebration`.
+
 ## Display modes
 
 `display-modes.js` takes the first row that matches:

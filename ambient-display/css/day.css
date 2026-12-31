@@ -1,0 +1,179 @@
+/**
+ * css/day.css — Normal theme. No CSS grid or flex gap (iOS 9).
+ */
+
+.ambient-day {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+  color: #22272e;
+  font-family: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+.ambient-day__main {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+}
+
+/* --- Lead --- */
+
+.ambient-day__lead {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-box-orient: vertical;
+  -webkit-flex-direction: column;
+  flex-direction: column;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  justify-content: center;
+  -webkit-box-align: center;
+  -webkit-align-items: center;
+  align-items: center;
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  min-height: 0;
+  padding: 0 40px;
+  text-align: center;
+}
+
+.ambient-day__when {
+  font-size: 24px;
+  font-weight: 600;
+  color: #2563a8;
+}
+
+.ambient-day__headline {
+  font-size: 64px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.ambient-day__message {
+  font-size: 46px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+.ambient-day__lead--photo {
+  padding: 0 0 8px;
+}
+
+.ambient-day__big-photo {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1;
+  flex: 1;
+  -webkit-align-self: stretch;
+  align-self: stretch;
+  border-radius: 18px;
+  background-size: cover;
+  background-position: center;
+}
+
+.ambient-day__caption {
+  margin-top: 10px;
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* --- Cards --- */
+
+.ambient-day__cards {
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: flex;
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  height: 190px;
+}
+
+.ambient-day__card {
+  -webkit-box-flex: 1;
+  -webkit-flex: 1 1 0%;
+  flex: 1 1 0%;
+  min-width: 0;
+  padding: 16px 20px;
+  overflow: hidden;
+  border-radius: 18px;
+  background-color: #ffffff;
+}
+
+.ambient-day__card + .ambient-day__card {
+  margin-left: 14px;
+}
+
+.ambient-day__card--plan {
+  -webkit-box-flex: 1.4;
+  -webkit-flex: 1.4 1 0%;
+  flex: 1.4 1 0%;
+}
+
+.ambient-day__card--photo {
+  background-size: cover;
+  background-position: center;
+}
+
+.ambient-day__label {
+  font-size: 15px;
+  font-weight: 600;
+  color: #2563a8;
+}
+
+.ambient-day__row {
+  margin-top: 8px;
+  font-size: 19px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ambient-day__time {
+  display: inline-block;
+  min-width: 92px;
+  color: #59616c;
+}
+
+.ambient-day__row--later {
+  color: #59616c;
+}
+
+.ambient-day__temperature {
+  font-size: 58px;
+  font-weight: 300;
+  line-height: 1.2;
+}
+
+/* --- Rotating line (room on the right for the refresh button) --- */
+
+.ambient-day__line {
+  -webkit-flex-shrink: 0;
+  flex-shrink: 0;
+  height: 48px;
+  padding: 12px 48px 0 4px;
+  font-size: 20px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ambient-day__line .ambient-day__label {
+  margin-right: 6px;
+}
