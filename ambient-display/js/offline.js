@@ -17,10 +17,37 @@
     box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99;padding:10px;' +
       'background:#000;color:#fff;font-size:15px;white-space:pre-wrap;max-width:600px';
 
+    var list = 'asking';
+
+    /* Can the file list be fetched, and does it read correctly? */
+    function fetchList() {
+      var xhr = new XMLHttpRequest();
+      xhr.open('GET', 'offline.appcache?t=' + new Date().getTime(), true);
+      xhr.onreadystatechange = function () {
+        if (xhr.readyState === 4) {
+          list = 'HTTP ' + xhr.status + ' ' + String(xhr.responseText).split('\n').slice(0, 2).join(' ');
+        }
+      };
+      xhr.send(null);
+    }
+
+    fetchList();
+    if (cache) {
+      try {
+        cache.update();
+      } catch (e) {
+        lines.push('update refused: ' + e.name);
+      }
+    }
+
     function draw() {
       box.textContent = 'Offline copy: ' + (cache ? NAMES[cache.status] : 'not supported') +
         '\nPrivate mode: ' + (canStore() ? 'no' : 'yes, nothing can be saved') +
-        '\n' + lines.slice(-6).join('\n');
+        '\nPage asks for a copy: ' + (document.documentElement.getAttribute('manifest') || 'no') +
+        '\nFile list: ' + list +
+        '\nOnline: ' + navigator.onLine + ', from Home Screen: ' + !!navigator.standalone +
+        '\n' + (lines.length ? lines.slice(-6).join('\n') : 'no activity') +
+        '\n' + navigator.userAgent;
     }
 
     function record(event) {

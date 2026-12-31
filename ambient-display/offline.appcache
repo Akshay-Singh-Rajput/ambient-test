@@ -1,9 +1,10 @@
 CACHE MANIFEST
-# version 1067a674e1c2
+# version 5a86a7fd976b
 
 CACHE:
 ./
 index.html
+js/offline.js
 css/app.css
 css/ipad-mini.css
 css/display-modes.css
@@ -32,7 +33,6 @@ js/day-screen.js
 js/display-renderer.js
 js/shell.js
 js/refresh-control.js
-js/offline.js
 js/app.js
 assets/photos/landscape-1.svg
 assets/photos/landscape-2.svg
