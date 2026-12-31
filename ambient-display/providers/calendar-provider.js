@@ -14,7 +14,7 @@
     var summary;
 
     for (i = 0; i < events.length; i++) {
-      if (u.isSameDay(events[i].date, now)) {
+      if (u.isSameDay(events[i].date, now) && !u.isFinished(events[i], now)) {
         todayEvents.push(events[i]);
       }
     }

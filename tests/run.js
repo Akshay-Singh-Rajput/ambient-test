@@ -191,6 +191,44 @@ test('a refresh updates the text of the item on screen', () => {
   assert.ok(view.shown().includes('New'));
 });
 
+// The day screen at a given time on 1 January 2027.
+function dayScreen(config, hour, minute) {
+  const screen = screenAt(config, new Date(2027, 0, 1, hour, minute));
+  const all = [screen.hero].concat(Array.from(screen.context)).filter(Boolean);
+  return {
+    agenda: all.find((item) => item.id === 'agenda'),
+    calendar: all.find((item) => item.id === 'calendar')
+  };
+}
+
+const standup = { type: 'appointment', title: 'Standup', date: 'today', time: '10:30' };
+
+test('a timed agenda item stays for an hour, then leaves the day screen', () => {
+  const config = { agenda: { items: [standup] } };
+  assert.strictEqual(dayScreen(config, 11, 30).agenda.payload.title, 'Standup');
+  assert.strictEqual(dayScreen(config, 11, 31).agenda, undefined);
+});
+
+test('the next agenda item takes over from a finished one', () => {
+  const dinner = { type: 'appointment', title: 'Dinner', date: 'tomorrow', time: '20:00' };
+  const config = { agenda: { items: [standup, dinner] } };
+  assert.strictEqual(dayScreen(config, 16, 0).agenda.payload.title, 'Dinner');
+});
+
+test('an item without a time stays all day', () => {
+  const config = { agenda: { items: [{ type: 'birthday', title: 'B', date: 'today' }] } };
+  assert.strictEqual(dayScreen(config, 20, 0).agenda.payload.title, 'B');
+});
+
+test('finished calendar events are not counted or shown as next', () => {
+  const events = ['07:00', '13:00', '18:00'].map((time) => ({ title: time, date: 'today', time }));
+  const config = { calendar: { events } };
+  const calendar = dayScreen(config, 14, 30).calendar.payload;
+  assert.strictEqual(calendar.next.time, '18:00');
+  assert.strictEqual(calendar.total, 1);
+  assert.strictEqual(dayScreen(config, 19, 30).calendar, undefined);
+});
+
 let failed = 0;
 for (const [name, fn] of Object.entries(tests)) {
   try {

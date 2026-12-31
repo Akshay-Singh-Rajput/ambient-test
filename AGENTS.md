@@ -11,6 +11,8 @@ No build step, no framework, no package.json, no backend. Display logic tests: `
 | `ambient-display/` | The kiosk app. Plain ES5. | **Active.** Most work happens here. |
 | `ambient-admin/` | Desktop config editor. ES modules. | **Out of date.** Built for an older config format. See the warning below. |
 | `index.html` (root) | Standalone hardware stress-test page | Not part of the app |
+| `docs/PURPOSE.md` | Who it is for and why | Read before designing anything |
+| `docs/SCREENS.md` | Agreed target: what shows when | Read before changing screens |
 | `docs/ARCHITECTURE.md` | How the display works today | Read before changing behaviour |
 | `docs/KNOWN_ISSUES.md` | Verified bugs and stale parts | Read before debugging |
 | `docs/ROADMAP.md` | Plan and progress | Update after finishing a task |

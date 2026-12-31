@@ -51,6 +51,19 @@ AmbientDisplay.providerUtils = (function () {
     return daysUntil(dateValue, now) === 0;
   }
 
+  /* Events have no end time, so one counts as over an hour after it starts. */
+  function isFinished(item, now) {
+    var parts;
+
+    if (!item.time || !isSameDay(item.date, now)) {
+      return false;
+    }
+
+    parts = String(item.time).split(':');
+    return now.getHours() * 60 + now.getMinutes() >
+      parseInt(parts[0], 10) * 60 + parseInt(parts[1] || '0', 10) + 60;
+  }
+
   function dayIndex(date) {
     return date.getFullYear() * 10000 + (date.getMonth() + 1) * 100 + date.getDate();
   }
@@ -122,6 +135,7 @@ AmbientDisplay.providerUtils = (function () {
     parseDateValue: parseDateValue,
     daysUntil: daysUntil,
     isSameDay: isSameDay,
+    isFinished: isFinished,
     dayIndex: dayIndex,
     greetingForPhase: greetingForPhase,
     greetingEmoji: greetingEmoji,

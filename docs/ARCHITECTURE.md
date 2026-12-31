@@ -35,6 +35,8 @@ Each returns `{ id, hasContent, priority, regionPreference, canBeHero, canRotate
 | `photo` | `photos.items` | 20 | 30 min |
 | `clock` | none | returns nothing; the header draws the clock | 1 s |
 
+An agenda item or calendar event dated today with a time drops out an hour after that time.
+
 ## Display modes
 
 `display-modes.js` takes the first row that matches:

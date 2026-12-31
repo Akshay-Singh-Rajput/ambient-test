@@ -10,7 +10,7 @@
   function itemPriority(item, now) {
     var days = u.daysUntil(item.date, now);
 
-    if (days < 0) {
+    if (days < 0 || u.isFinished(item, now)) {
       return 0;
     }
     if (days === 0) {

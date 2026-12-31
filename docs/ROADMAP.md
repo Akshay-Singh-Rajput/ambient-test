@@ -1,7 +1,7 @@
 # Roadmap and progress
 
 Last updated: 2026-12-31. Tick a box only after its "Done when" check passes.
-Background: [ARCHITECTURE.md](ARCHITECTURE.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
+Purpose: [PURPOSE.md](PURPOSE.md). Background: [ARCHITECTURE.md](ARCHITECTURE.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Progress
 
@@ -10,7 +10,7 @@ Background: [ARCHITECTURE.md](ARCHITECTURE.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.m
 | 0. Understand and document | 4 / 4 | Done |
 | 1. Reliability | 3 / 4 | In progress |
 | 2. Cleanup | 0 / 4 | Not started |
-| 3. Features | 0 / 4 | Not started |
+| 3. Features | 1 / 7 | In progress |
 
 ## Phase 0: Understand and document
 
@@ -48,15 +48,39 @@ Background: [ARCHITECTURE.md](ARCHITECTURE.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.m
 - [ ] **3.3 Bedside screen polish** with `frontend-design`, within the old-Safari rules.
 - [ ] **3.4 Privacy:** keep personal data in `config.json` out of public reach.
 
+- [ ] **3.5 Real photos**, added from the admin form. Settle 3.4 first.
+- [ ] **3.6 Music** she can start with one tap.
+- [x] **3.7 Finished events** drop off the day screen an hour after they start. **Done when:** a 10:30 event is gone in the afternoon.
+
+## Current order: the viewer's screen first, admin (2.3) afterwards
+
+- [ ] **U1 Normal theme**
+- [ ] **U2 Warm (romantic) theme**
+- [ ] **U3 Celebrate theme**
+- [ ] **U4 Taps:** next photo, open a note, tick off a reminder
+- [ ] **U5 Offline** (same as 1.4)
+
+What each screen shows: [SCREENS.md](SCREENS.md).
+
+Themes are set by hand in `config.json` until the admin exists. Privacy (3.4) is postponed by the owner.
+
 ## Decisions and facts
 
 - Device: iPad mini on iOS 9.3.6, so offline support cannot use a service worker.
 - Repository: private, on GitHub.
 - Admin: any form that makes the config easy to update; see 2.3.
 
-## Open question
+## Hosting (checked 2026-12-31)
 
-How does the iPad load the page: GitHub Pages, another host, or a computer on the home network? This affects 1.4, 3.1 and 3.4.
+- GitHub Pages: https://akshay-singh-rajput.github.io/ambient-test/ambient-display/ (the site root is the hardware test page).
+- The site is public, including `config.json`.
+- HTTPS only, with a Let's Encrypt certificate chaining to ISRG Root X1, which iOS 9 does not trust by default.
+
+The page opens on the iPad. There is no always-on computer at home, so hosting stays on GitHub Pages. Until that changes, keep sensitive details out of `config.json` (see 3.4).
+
+## Device check (2026-12-31)
+
+On the iPad (iOS 9.3.6): the normal screen, rotating items and both night previews work. The midnight reminder behaviour and config auto-reload have not been observed there.
 
 ## Every change
 
